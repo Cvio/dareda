@@ -12,7 +12,8 @@ TRAINER_FILE = (
     / "__main__.py"
 )
 
-# Any name except "__main__" works. That name would start a training run.
+# Any unused name works, but never "__main__". Python already uses that name for
+# the running program, so load_trainer() would return that program instead.
 MODULE_NAME = "beatrice_upstream"
 
 

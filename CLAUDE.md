@@ -130,7 +130,7 @@ These were read from the trainer source. Verify each one with a test before you 
     2. Skip the large files for now: `export GIT_LFS_SKIP_SMUDGE=1`
     3. Clone it **outside** our repo, next to it: `git clone --no-checkout -c core.autocrlf=false https://huggingface.co/fierce-cats/beatrice-trainer ../beatrice-trainer`
     4. Check out the pinned commit: `git -C ../beatrice-trainer checkout f34836de014b86956096878aecb8d3b17feaaa0b`
-    5. Copy only `beatrice_trainer/__main__.py`, `LICENSE`, `pyproject.toml`, and `assets/README.md` into `reference/upstream/`, keeping their folders.
+    5. Copy only `beatrice_trainer/__main__.py`, `LICENSE`, `README.md`, `pyproject.toml`, and `assets/README.md` into `reference/upstream/`, keeping their folders.
     6. When a step needs the pretrained files, fetch only those: `git -C ../beatrice-trainer lfs pull --include "assets/pretrained/*"`
     7. Copy the pretrained files we need into `models/`, which is gitignored. Never copy the 456 MB into our repo.
 - Only the first ~100k of its ~171k characters have been reviewed. The export routine (which files go into the output "paraphernalia" folder) is in the unread part. Read it at the start of Phase 3.
@@ -233,7 +233,7 @@ Ash has decided the engine language. Raise the other three as questions with opt
 ## Licensing
 
 - The trainer code is MIT. Keep its `LICENSE` file next to any copied code.
-- Before anything is copied into `dist/` or shared, read `assets/README.md`. Record each pretrained file's license in `docs/LICENSES.md`.
+- Before anything is copied into `dist/` or shared, read the trainer's `README.md` (it holds the models' license) and `assets/README.md` (it lists their training data). Record each pretrained file's license in `docs/LICENSES.md`.
 - Files needed at run time (phone extractor, pitch estimator, speaker models) may only go into `dist/` once `docs/LICENSES.md` marks them OK.
 - ONNX files made from those weights carry the same license as the weights.
 - Voice models of real people stay private. Never commit them, and never put them in a shared folder.

@@ -13,6 +13,7 @@ UPSTREAM = Path(__file__).resolve().parent.parent / "reference" / "upstream"
 PUBLISHED_GIT_IDS = {
     "beatrice_trainer/__main__.py": "270f53811bca1049b4cff1465c30c3de85b2b95c",
     "LICENSE": "f0167190baeb06d3e9265204d5392e263f822720",
+    "README.md": "ea24157c54e185ba4ca17c385d344b73595fb61c",
     "pyproject.toml": "b44acfcb30a89586a25d708cbfcca89a0411fd35",
     "assets/README.md": "75c8c5eef3aa37a1d82cae2bebc965f41cca19ef",
 }

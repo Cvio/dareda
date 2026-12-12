@@ -11,9 +11,10 @@ This log records each project choice and why we made it. Read it before reopenin
 - **D3, offline packaging:** a release folder with a wheelhouse.
 - **D4, host interface:** the `dareda.Engine` class.
 - **D5, trainer download:** code now, pretrained models when a step needs them.
-- **D6, trainer files we keep:** four small files.
+- **D6, trainer files we keep:** five small files.
 - **D7, dev packages:** everything the trainer imports.
 - **D8, loading the trainer:** one loader module.
+- **D9, sharing the pretrained models:** fine inside the team, ask first for anyone else.
 
 ## D1: Engine language
 
@@ -51,8 +52,9 @@ This log records each project choice and why we made it. Read it before reopenin
 ## D6: Trainer files we keep
 
 - **Date:** 2026-12-12
-- **Decision:** keep `beatrice_trainer/__main__.py`, `LICENSE`, `pyproject.toml`, and `assets/README.md` in `reference/upstream/`.
-- **Why:** `pyproject.toml` lists the trainer's dependencies. `assets/README.md` is the license source for the pretrained files.
+- **Decision:** keep `beatrice_trainer/__main__.py`, `LICENSE`, `README.md`, `pyproject.toml`, and `assets/README.md` in `reference/upstream/`.
+- **Why:** `pyproject.toml` lists the trainer's dependencies. `README.md` states the license of the pretrained models. `assets/README.md` lists their training data.
+- **Changed in step 4:** `README.md` was added, because the models' license is stated there and not in `assets/README.md`.
 
 ## D7: Dev packages
 
@@ -66,3 +68,10 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Date:** 2026-12-12
 - **Decision:** load it through `load_trainer()` in `reference/beatrice_ref/upstream.py`.
 - **Why:** tests and tools share one clear way in, and the trainer file stays untouched.
+
+## D9: Sharing the pretrained models
+
+- **Date:** 2026-12-12
+- **Decision:** the pretrained models, and ONNX files made from them, are `OK` inside the team. For anyone else the verdict is `ASK FIRST`.
+- **Why:** the authors publish the models under MIT. One training dataset, ReazonSpeech, has special terms, and their effect on a trained model is a legal question.
+- **Revisit:** before any public or commercial sharing. Details are in `LICENSES.md`.
