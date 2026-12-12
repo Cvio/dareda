@@ -53,5 +53,14 @@ def test_every_shipped_package_has_a_license_row() -> None:
 
 @pytest.mark.parametrize("name", PRETRAINED_FILES)
 def test_every_pretrained_file_has_a_license_row(name: str) -> None:
-    *_, team, others = license_rows()[name]
-    assert {team, others} <= VERDICTS
+    assert name in license_rows()
+
+
+def test_every_license_row_has_valid_verdicts() -> None:
+    # The last two cells of each row are the Team and Others verdicts.
+    invalid = {
+        name: cells[-2:]
+        for name, cells in license_rows().items()
+        if not set(cells[-2:]) <= VERDICTS
+    }
+    assert invalid == {}

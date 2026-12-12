@@ -2,7 +2,7 @@
 
 ## BLUF
 
-All four steps of Phase 0 are built and their tests pass. The phase review is next.
+Phase 0 is done and its tests pass. Phase 1, the offline golden reference, starts when Ash says go.
 
 ## Outline
 
@@ -19,7 +19,7 @@ All four steps of Phase 0 are built and their tests pass. The phase review is ne
 | 1 | Project skeleton, Git rules, decision log | Done, understanding checked |
 | 2 | Pinned trainer copy and hash check | Done, understanding checked |
 | 3 | PyTorch on the dev machine, plus the smoke test | Done, understanding checked |
-| 4 | License check | Built, tests pass |
+| 4 | License check | Done, understanding checked |
 
 ## Step 1 notes
 
@@ -45,7 +45,8 @@ All four steps of Phase 0 are built and their tests pass. The phase review is ne
 ## Step 4 notes
 
 - **Built:** `docs/LICENSES.md`, with separate verdicts for the team and for everyone else.
-- **Tested:** every package a `dareda` install brings has a row, and so does every pretrained file.
+- **Tested:** every package a `dareda` install brings has a row, and so does every pretrained file. Every row must have two valid verdicts.
 - **Fixed:** a wrong comment in `upstream.py` about the name `__main__`.
 - **Open:** whether ReazonSpeech's terms reach the trained models. This blocks sharing outside the team only.
 - **Open:** Dareda has no license of its own yet.
+- **For Phase 4:** exported ONNX files need their own rows. Add them to the pretrained-file test, so the "same license, same verdicts" rule is enforced.
