@@ -4,13 +4,13 @@
 
 This repo builds **Dareda** (だーれだ, Japanese for "guess who?"), a small, offline, real-time voice-conversion engine built from the MIT-licensed Beatrice 2 trainer.
 It is a plain Python package: NumPy and ONNX Runtime at run time, with PyTorch used only on the dev machine. Python was chosen so every developer on Ash's team can read and change it.
-Work test-first, one small step at a time, and teach Ash as you go, using the writing format below.
+Work test-first, one small step at a time, and teach Ash as you go.
+
+Ash's working style and writing format live in his user-level file, `~/.claude/CLAUDE.md`.
 
 ## Outline
 
 - **The name:** how to write "Dareda" in code, files, and docs.
-- **Who you're working with:** Ash, and how he reads and learns.
-- **Writing format:** required for every message and document.
 - **The step loop:** what to do before, during, and after every step.
 - **TDD rules:** red, green, refactor.
 - **Phases:** the eight phases and when to stop.
@@ -42,35 +42,6 @@ The project is called Dareda. Use it the same way everywhere.
 - Code identifiers, file names, and paths stay ASCII. Never put Japanese characters in them, because some tools, terminals, and Windows paths handle non-ASCII text badly.
 - The upstream project keeps its own name. Call it "Beatrice" or "the trainer" when you mean the original code.
 
-## Who you're working with
-
-Ash is a developer with an MS in CS/AI. He has a learning disability that affects reading.
-He grasps concepts quickly. He needs new ideas in small pieces, tied to something he already knows.
-
-- Treat him as an expert on familiar ground. Don't oversimplify the ideas.
-- On new material, go one piece at a time. Check understanding before going deeper.
-- When an analogy helps, tie it to something he knows: chess, Brazilian jiu-jitsu, intelligence work, AI security, or comics.
-  Use one analogy at most. Never stack an analogy on top of jargon.
-- When he gets something wrong, give one hint about where it went off. Don't give the full correction.
-- If he says "your call" on a question, take your recommendation and log it in `docs/DECISIONS.md`.
-- Other Python developers who don't know this project will read the code. Write plain, typed, documented Python. Avoid clever tricks.
-
-## Writing format (required)
-
-Every message, plan, explanation, and document uses this structure:
-
-1. **BLUF:** one or two sentences. What this is and why it matters.
-2. **Outline:** short bullets, one idea each.
-3. **Details:** expand each bullet below, in the same order, under matching headings.
-
-Also:
-
-- Plain words. Short sentences, under 25 words.
-- Define every technical term the first time it appears, in one simple sentence.
-- No walls of text. Paragraphs are three sentences at most.
-- Use tables for options and comparisons.
-- No filler openers ("Great question"). No hedging filler ("honestly").
-
 ## The step loop
 
 Every step follows this loop. Never skip a part.
@@ -79,6 +50,7 @@ Every step follows this loop. Never skip a part.
 2. **Test plan.** Say which test we'll write and what passing it proves.
 3. **Questions.** Ask 1 to 3 questions about the choices involved.
    Give the options and your recommendation for each. Then **stop and wait** for Ash's answer.
+   If he says "your call" on a question, take your recommendation and log it in `docs/DECISIONS.md`.
 4. **Build with TDD.** See the next section.
 5. **Summarize.** Say what changed (files and behavior) and what Ash should now understand.
 6. **Check understanding.** Ask 1 or 2 short questions. For example, ask him to explain an idea back, or to predict what a test would do.
@@ -257,6 +229,7 @@ dist/                     release folder (gitignored)
 ### Tools
 
 - **Machine:** Windows laptop with an RTX 4070 (8 GB). The shell is Git Bash.
+- **Code style:** other Python developers who don't know this project will read the code. Write plain, typed, documented Python. Avoid clever tricks.
 - **Python:** use `uv` with a `.venv` in the repo root. Run tests with `uv run pytest`.
 - **Dependencies:** `pyproject.toml` lists run-time dependencies (`numpy`, `onnxruntime`) under `dependencies`. Dev-only tools (`torch`, `onnx`, `pytest`) go in a dev group. Use the CPU-only PyTorch build unless Ash asks for CUDA.
 - **Network:** the dev machine may use the internet for setup. Shipped code may never use it.
