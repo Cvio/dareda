@@ -1,0 +1,5 @@
+# Keep the trainer copy byte-for-byte, so its recorded hash stays valid.
+/reference/upstream/** -text
+
+# Fixtures are binary. Never convert or diff them as text.
+/tests/fixtures/** binary

@@ -1,0 +1,22 @@
+[project]
+name = "dareda"
+version = "0.1.0"
+description = "A small, offline, real-time voice-conversion engine."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "numpy",
+    "onnxruntime",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.26,<0.12"]
+build-backend = "uv_build"
+
+# Dev-only tools. These never ship.
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

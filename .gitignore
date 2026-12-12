@@ -1,0 +1,21 @@
+# Local model files and release output. Leading slash: repo root only.
+/models/
+/dist/
+wheels/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# PyTorch checkpoints, never committed anywhere.
+*.pt
+*.pt.gz
+
+# Audio, raw weights, and ONNX files, except small test fixtures.
+*.wav
+*.bin
+*.onnx
+!/tests/fixtures/**/*.wav
+!/tests/fixtures/**/*.bin
+!/tests/fixtures/**/*.onnx
