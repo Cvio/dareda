@@ -30,5 +30,5 @@ Phase 0, steps 1 and 2 are built and their tests pass. Step 3, PyTorch and the s
 
 - **Built:** `reference/upstream/` with four trainer files and `SOURCE.md`.
 - **Tested:** each file matches the Git ID Hugging Face publishes, and the SHA-256 in `SOURCE.md`. A copy with Windows line endings is rejected.
-- **Correction:** `__main__.py` has 170,651 characters, not about 137,000. About 70,000 are unreviewed, not 37,000. `CLAUDE.md` and `PLAN.md` still show the old number.
+- **Correction:** `__main__.py` has 170,651 characters, not about 137,000. About 70,000 are unreviewed, not 37,000. `CLAUDE.md` and `PLAN.md` are corrected.
 - **For step 3:** the trainer lists `torchaudio` (below 2.9), `tqdm`, `tensorboard`, `soundfile`, and `pyworld` as well as PyTorch and NumPy. Each one we add needs Ash's OK.

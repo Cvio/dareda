@@ -38,7 +38,7 @@ I made six assumptions instead of asking you first. Change any of them and I'll 
 - **No waiting on training.** The trainer ships a pretrained base model (`assets/pretrained/151_checkpoint_libritts_r_200_02750000.pt.gz`). We develop with it until your own trained model is ready.
 - **"Offline" means the shipped folder.** Your development machine may use the internet once, to download the trainer and tools. The folder you copy by USB never needs it.
 - **Pinned trainer version.** We use one exact version of the trainer: commit `f34836d`, version 2.0.0-rc.0. *Pinned* means we never silently move to a newer one.
-- **The trainer file is half-read.** I read the model part of `__main__.py` (about 100k of 137k characters). The export part, which names the model files, is in the rest. Phase 3 starts by reading it.
+- **The trainer file is half-read.** I read the model part of `__main__.py` (about 100k of 171k characters). The export part, which names the model files, is in the rest. Phase 3 starts by reading it.
 - **Host apps use 48 kHz.** Most voice and video apps work at 48,000 samples per second. The engine needs 16 kHz in and gives 24 kHz out, so something must convert. Phase 5 decides who.
 - **The host app is Python.** Dareda ships as a Python package. A C library could be added later for non-Python apps.
 

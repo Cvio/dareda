@@ -133,7 +133,7 @@ These were read from the trainer source. Verify each one with a test before you 
     5. Copy only `beatrice_trainer/__main__.py`, `LICENSE`, `pyproject.toml`, and `assets/README.md` into `reference/upstream/`, keeping their folders.
     6. When a step needs the pretrained files, fetch only those: `git -C ../beatrice-trainer lfs pull --include "assets/pretrained/*"`
     7. Copy the pretrained files we need into `models/`, which is gitignored. Never copy the 456 MB into our repo.
-- Only the first ~100k of its ~137k characters have been reviewed. The export routine (which files go into the output "paraphernalia" folder) is in the unread part. Read it at the start of Phase 3.
+- Only the first ~100k of its ~171k characters have been reviewed. The export routine (which files go into the output "paraphernalia" folder) is in the unread part. Read it at the start of Phase 3.
 
 ### Audio and frames
 
