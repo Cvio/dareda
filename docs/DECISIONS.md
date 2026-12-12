@@ -7,7 +7,7 @@ This log records each project choice and why we made it. Read it before reopenin
 ## Outline
 
 - **D1, engine language:** Python.
-- **D2, Python versions:** 3.12 and 3.13.
+- **D2, Python versions:** 3.11, 3.12, and 3.13.
 - **D3, offline packaging:** a release folder with a wheelhouse.
 - **D4, host interface:** the `dareda.Engine` class.
 - **D5, trainer download:** code now, pretrained models when a step needs them.
@@ -28,9 +28,10 @@ This log records each project choice and why we made it. Read it before reopenin
 ## D2: Python versions
 
 - **Date:** 2026-12-12
-- **Decision:** support 3.12 and 3.13. Develop on 3.12.
-- **Why:** NumPy and ONNX Runtime install files are built per Python version. Two versions leave room to upgrade.
-- **Assumption to confirm:** the host app's Python version is not known yet. If it differs, change `requires-python` and `.python-version`.
+- **Decision:** support 3.11, 3.12, and 3.13. Develop on 3.12.
+- **Why:** the host app uses Python 3.11. The newer versions leave it room to upgrade.
+- **NumPy differs by version:** NumPy 2.5 dropped Python 3.11, so 3.11 gets NumPy 2.4.x. The other versions get 2.5.x. The tests must pass on all three.
+- **For Phase 7:** NumPy and ONNX Runtime install files are built per Python version. The wheelhouse must include the 3.11 files.
 
 ## D3: Offline packaging
 

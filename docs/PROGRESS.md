@@ -27,7 +27,7 @@ Phase 0 is done. Phase 1, step 1 is built and its tests pass. Step 2, the noise-
 
 - **Built:** `pyproject.toml`, the `dareda` package with a version number, `.gitignore`, and `.gitattributes`.
 - **Tested:** 16 tests pass on Python 3.12 and 3.13.
-- **Open:** confirm the host app's Python version (see D2 in `DECISIONS.md`).
+- **Closed later:** the host app uses Python 3.11 (see D2 in `DECISIONS.md`).
 - **For step 3:** repeat the no-PyTorch check with the real PyTorch installed. Step 1 used a stand-in module to prove the test can fail.
 
 ## Step 2 notes

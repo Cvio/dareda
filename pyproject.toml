@@ -2,7 +2,7 @@
 name = "dareda"
 version = "0.1.0"
 description = "A small, offline, real-time voice-conversion engine."
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "numpy",
     "onnxruntime",
