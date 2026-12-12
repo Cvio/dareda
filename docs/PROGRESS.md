@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phase 0 is done and its tests pass. Phase 1, the offline golden reference, starts when Ash says go.
+Phase 0 is done. Phase 1, step 1 is built and its tests pass. Step 2, the noise-by-position generator, is next.
 
 ## Outline
 
@@ -11,6 +11,8 @@ Phase 0 is done and its tests pass. Phase 1, the offline golden reference, start
 - **Step 2 notes:** the trainer copy, and a correction to our notes.
 - **Step 3 notes:** PyTorch, the loader, and the smoke test.
 - **Step 4 notes:** the license table and its tests.
+- **Phase 1 steps:** what is done and what is left.
+- **Phase 1, step 1 notes:** loading the real weights.
 
 ## Phase 0 steps
 
@@ -50,3 +52,22 @@ Phase 0 is done and its tests pass. Phase 1, the offline golden reference, start
 - **Open:** whether ReazonSpeech's terms reach the trained models. This blocks sharing outside the team only.
 - **Open:** Dareda has no license of its own yet.
 - **For Phase 4:** exported ONNX files need their own rows. Add them to the pretrained-file test, so the "same license, same verdicts" rule is enforced.
+
+## Phase 1 steps
+
+| Step | Goal | Status |
+| --- | --- | --- |
+| 1 | Load the real weights | Built, tests pass |
+| 2 | Noise-by-position generator | Not started |
+| 3 | Our copies of the two random functions | Not started |
+| 4 | Convert script and test clips | Not started |
+| 5 | Listening check and phase review | Not started |
+
+## Phase 1, step 1 notes
+
+- **Built:** `load_converter()` in `reference/beatrice_ref/converter.py`.
+- **Tested:** the three downloads match their published hashes. Every weight loads exactly, with none missing or left over.
+- **Found:** the trainer's prenet applies dropout even in eval mode. We turn it off (D10).
+- **Found:** the speaker codebook is skipped unless `enable_hook()` is called. `load_converter()` calls it, and a test checks it.
+- **Skips:** these tests need `models/pretrained/`. They skip, with a message, on a machine without it.
+- **Not tested yet:** no audio has been converted.

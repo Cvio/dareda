@@ -104,7 +104,7 @@ These were read from the trainer source. Verify each one with a test before you 
     4. Check out the pinned commit: `git -C ../beatrice-trainer checkout f34836de014b86956096878aecb8d3b17feaaa0b`
     5. Copy only `beatrice_trainer/__main__.py`, `LICENSE`, `README.md`, `pyproject.toml`, and `assets/README.md` into `reference/upstream/`, keeping their folders.
     6. When a step needs the pretrained files, fetch only those: `git -C ../beatrice-trainer lfs pull --include "assets/pretrained/*"`
-    7. Copy the pretrained files we need into `models/`, which is gitignored. Never copy the 456 MB into our repo.
+    7. Copy the pretrained files we need into `models/pretrained/`, which is gitignored. Never copy the 456 MB into our repo.
 - Only the first ~100k of its ~171k characters have been reviewed. The export routine (which files go into the output "paraphernalia" folder) is in the unread part. Read it at the start of Phase 3.
 
 ### Audio and frames
@@ -122,6 +122,7 @@ These were read from the trainer source. Verify each one with a test before you 
 - `PitchEstimator`: features with window 560, hop 160, and padding of 200 on each side. Then a `ConvNeXtStack` of 9 blocks with `delay=1`.
   448 pitch bins, 96 bins per octave, base frequency 55 Hz.
 - `VectorQuantizer`: a per-speaker codebook with top-k averaging. It's attached as a forward hook on `phone_extractor.head`.
+  The hook is off until `enable_hook()` is called. `load_converter()` calls it. Tested.
 - `ConverterNetwork.forward()`: embeds phone, pitch, energy features, speaker, and formant shift. Then it calls the `Vocoder`.
 - **Alignment in `forward()`:** energy is shifted 1 frame later. Quantized pitch and pitch features are shifted 2 frames later.
   Both use reflect padding at the start.
@@ -142,6 +143,7 @@ These were read from the trainer source. Verify each one with a test before you 
 - `generate_noise` uses `torch.rand((length + 1) * hop_length)`: uniform noise from -0.5 to 0.5.
 - Replace both with injected noise from a counter-based generator: the value for sample N depends only on N and the seed.
   Implement the generator identically in the reference and in the shipped engine. Write its spec in `docs/NOISE_SPEC.md`.
+- `CrossAttention` (in the vocoder prenet) applies 10% dropout even in eval mode. `load_converter()` sets it to 0 (decision D10). Tested.
 - The running phase is accumulated in float64. Keep the streaming phase accumulator in float64.
 - Pitch marks are found where the wrapped phase drops. Streaming must keep the previous sample's phase to detect a drop at a chunk boundary.
 

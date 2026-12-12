@@ -15,6 +15,8 @@ This log records each project choice and why we made it. Read it before reopenin
 - **D7, dev packages:** everything the trainer imports.
 - **D8, loading the trainer:** one loader module.
 - **D9, sharing the pretrained models:** fine inside the team, ask first for anyone else.
+- **D10, prenet dropout:** off in our reference.
+- **D11, test speaker:** speaker 0.
 
 ## D1: Engine language
 
@@ -75,3 +77,17 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Decision:** the pretrained models, and ONNX files made from them, are `OK` inside the team. For anyone else the verdict is `ASK FIRST`.
 - **Why:** the authors publish the models under MIT. One training dataset, ReazonSpeech, has special terms, and their effect on a trained model is a legal question.
 - **Revisit:** before any public or commercial sharing. Details are in `LICENSES.md`.
+
+## D10: Prenet dropout
+
+- **Date:** 2026-12-12
+- **Decision:** `load_converter()` sets the dropout in the trainer's `CrossAttention` to 0. *Dropout* is a training trick that randomly switches off some values.
+- **Why:** the trainer leaves it on even in eval mode, so the same input gives a different output each time. No test could match that.
+- **Effect:** our golden reference differs slightly from the trainer's own test conversions. No trainer file is edited.
+
+## D11: Test speaker
+
+- **Date:** 2026-12-12
+- **Decision:** all tests use speaker 0 of the base checkpoint, which has 200 speakers.
+- **Why:** one fixed speaker keeps results comparable. The trainer also starts every new voice from speaker 0.
+- **Revisit:** other speakers can be tried at the Phase 1 listening check.
