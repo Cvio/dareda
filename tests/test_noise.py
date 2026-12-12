@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from dareda.noise import Stream, noise
+from dareda.noise import Stream, excitation, noise, starting_phase
 
 # The published SplitMix64 example for seed 1234567:
 # https://rosettacode.org/wiki/Pseudo-random_numbers/Splitmix64
@@ -72,3 +72,24 @@ def test_noise_rejects_positions_outside_its_stream(start: int, count: int) -> N
     # Outside its own block, a stream would read another stream's values.
     with pytest.raises(ValueError, match="position"):
         noise(0, Stream.APERIODIC, start, count)
+
+
+def test_excitation_for_later_frames_continues_the_noise() -> None:
+    whole = excitation(seed=0, first_frame=0, frames=60)
+    later = excitation(seed=0, first_frame=50, frames=3)
+
+    # Frames 50 to 52 start at 50 * 240 and need one extra hop at the end.
+    assert later.shape == (960,)
+    np.testing.assert_array_equal(later, whole[12000:12960])
+
+
+def test_excitation_is_centered_on_zero() -> None:
+    # The first aperiodic value for seed 0 in docs/NOISE_SPEC.md, minus one half.
+    first = excitation(seed=0, first_frame=0, frames=1)[0]
+    assert first == 14819496 / 2**24 - 0.5
+
+
+def test_starting_phase_depends_only_on_the_seed() -> None:
+    # The first phase value for seed 0 in docs/NOISE_SPEC.md.
+    assert starting_phase(seed=0) == 43600 / 2**24
+    assert starting_phase(seed=0) != starting_phase(seed=1)

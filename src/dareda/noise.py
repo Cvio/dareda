@@ -16,6 +16,8 @@ _MIX_2 = np.uint64(0x94D049BB133111EB)
 # position. At 24 kHz, one block lasts about six million years.
 _POSITIONS_PER_STREAM = 2**62
 
+HOP_LENGTH = 240  # Output samples in one 10 ms frame, at 24 kHz.
+
 
 class Stream(IntEnum):
     """The separate kinds of randomness in the vocoder."""
@@ -43,3 +45,22 @@ def noise(seed: int, stream: Stream, start: int, count: int) -> np.ndarray:
 
     # Keep the top 24 bits, the most that float32 can store exactly.
     return (bits >> np.uint64(40)).astype(np.float32) * np.float32(2.0**-24)
+
+
+def excitation(seed: int, first_frame: int, frames: int) -> np.ndarray:
+    """Return the raw breathy noise for a run of frames, as float32 in [-0.5, 0.5).
+
+    There is one hop more than `frames`, because each frame's window covers two hops.
+    """
+    values = noise(
+        seed,
+        Stream.APERIODIC,
+        start=first_frame * HOP_LENGTH,
+        count=(frames + 1) * HOP_LENGTH,
+    )
+    return values - np.float32(0.5)
+
+
+def starting_phase(seed: int) -> float:
+    """Return where the voice starts in its pitch cycle, in [0, 1)."""
+    return float(noise(seed, Stream.PHASE, start=0, count=1)[0])

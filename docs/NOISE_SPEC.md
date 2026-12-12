@@ -10,7 +10,7 @@ Dareda's noise depends only on a seed, a stream, and a position. The same three 
 - **Recipe:** how the three inputs become one value.
 - **Streams:** why each kind of randomness has its own block of positions.
 - **Example values:** numbers to check a new version against.
-- **Positions in the vocoder:** defined in Phase 1, step 3.
+- **Positions in the vocoder:** which value each frame and output sample uses.
 - **Code:** where the one copy lives.
 
 ## Inputs
@@ -62,9 +62,23 @@ The published SplitMix64 example uses seed 1234567. Its first value after step 5
 
 ## Positions in the vocoder
 
-Phase 1, step 3 defines this. The rule is already set: aperiodic positions follow absolute output sample numbers. The mapping must include the extra hop and the delay trim in the trainer's `generate_noise`, so offline and streaming line up exactly.
+Position 0 is the first random value the trainer draws. All numbers below count from the start of the stream, at 24 kHz. One frame is 240 samples.
+
+| You have | Aperiodic position |
+| --- | --- |
+| Frame F | Starts at `F * 240`. Its window covers 480 values, up to `F * 240 + 479`. |
+| Final output sample N | `N + 120` |
+
+- **Why 480 values:** each frame's window covers two hops, so neighboring frames overlap. A run of frames needs `(frames + 1) * 240` values. This is the trainer's extra hop.
+- **Why 120:** the vocoder's last filter drops the first 120 samples. `generate_noise` can trim too, by its `delay`, but the vocoder uses a delay of 0.
+- **What the 120 means:** it says which raw value lines up with an output sample. The windows and the last filter also mix in nearby values.
+- **Raw noise range:** the vocoder uses `value - 0.5`, so it runs from -0.5 up to 0.5.
+- **Starting phase:** position 0 of the phase stream. Nothing else uses that stream.
+
+Example: frames 50 to 52 use positions 12000 to 12959. That is 4 hops for 3 frames.
 
 ## Code
 
 - The only copy is `src/dareda/noise.py`. The reference imports it.
+- `excitation()` gives the raw noise for a run of frames. `starting_phase()` gives the starting phase.
 - The tests are in `tests/test_noise.py`.

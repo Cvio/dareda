@@ -127,3 +127,17 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Decision:** one copy, in `src/dareda/noise.py`. The reference imports it.
 - **Why:** two copies could drift apart.
 - **Rule:** the reference may import `dareda`. `dareda` must never import the reference.
+
+## D15: Where noise position 0 sits
+
+- **Date:** 2026-12-12
+- **Decision:** position 0 is the first random value the trainer draws. Frame F starts at `F * 240`. Final output sample N uses position `N + 120`.
+- **Why:** positions are never negative. The other choice, starting at the first final output sample, needs 120 negative positions.
+- **Details:** `NOISE_SPEC.md`, "Positions in the vocoder".
+
+## D16: Float64 in the vocoder copies
+
+- **Date:** 2026-12-12
+- **Decision:** add it in Phase 2, with its own tests. The Phase 1 copies are float32, like the trainer.
+- **Why:** Phase 1 then proves one thing: only the source of randomness changed.
+- **Known gap:** given float64, the trainer's `overlap_add` crashes and its `generate_noise` silently returns float32.

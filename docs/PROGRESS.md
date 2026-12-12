@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phase 0 is done. Phase 1, steps 1 and 2 are built and their tests pass. Step 3, our copies of the two random functions, is next.
+Phase 0 is done. Phase 1, steps 1 to 3 are built and their tests pass. Step 4, the convert script and test clips, is next.
 
 ## Outline
 
@@ -14,6 +14,7 @@ Phase 0 is done. Phase 1, steps 1 and 2 are built and their tests pass. Step 3, 
 - **Phase 1 steps:** what is done and what is left.
 - **Phase 1, step 1 notes:** loading the real weights.
 - **Phase 1, step 2 notes:** the noise generator.
+- **Phase 1, step 3 notes:** our copies of the two random functions.
 
 ## Phase 0 steps
 
@@ -59,8 +60,8 @@ Phase 0 is done. Phase 1, steps 1 and 2 are built and their tests pass. Step 3, 
 | Step | Goal | Status |
 | --- | --- | --- |
 | 1 | Load the real weights | Done, understanding checked |
-| 2 | Noise-by-position generator | Built, tests pass |
-| 3 | Our copies of the two random functions | Not started |
+| 2 | Noise-by-position generator | Done, understanding checked |
+| 3 | Our copies of the two random functions | Built, tests pass |
 | 4 | Convert script and test clips | Not started |
 | 5 | Listening check and phase review | Not started |
 
@@ -80,3 +81,13 @@ Phase 0 is done. Phase 1, steps 1 and 2 are built and their tests pass. Step 3, 
 - **Fixed:** the no-PyTorch test only imported `dareda` itself. It now imports every module inside it. It also fails if one imports the reference.
 - **Also done:** Python 3.11 support, for the host app.
 - **For step 3:** define how positions map to output samples, and add it to the spec.
+
+## Phase 1, step 3 notes
+
+- **Built:** `overlap_add()` and `generate_noise()` in `reference/beatrice_ref/vocoder.py`. Both take their random values as input.
+- **Built:** `excitation()` and `starting_phase()` in `src/dareda/noise.py`.
+- **Tested:** given the same random values, both copies match the trainer exactly, with no tolerance.
+- **Found:** the trainer's `overlap_add` does not repeat exactly. CPU threads add the pulses in a varying order, which moves results by about 3e-8.
+- **Cure:** `torch.use_deterministic_algorithms(True)` fixes the order. The tests turn it on. The functions do not.
+- **For step 4:** decide where the golden reference turns that setting on. "Identical output" depends on it.
+- **Not tested yet:** the copies are not connected to the whole model.
