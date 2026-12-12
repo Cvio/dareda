@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phase 0 is done. Phase 1, step 1 is built and its tests pass. Step 2, the noise-by-position generator, is next.
+Phase 0 is done. Phase 1, steps 1 and 2 are built and their tests pass. Step 3, our copies of the two random functions, is next.
 
 ## Outline
 
@@ -13,6 +13,7 @@ Phase 0 is done. Phase 1, step 1 is built and its tests pass. Step 2, the noise-
 - **Step 4 notes:** the license table and its tests.
 - **Phase 1 steps:** what is done and what is left.
 - **Phase 1, step 1 notes:** loading the real weights.
+- **Phase 1, step 2 notes:** the noise generator.
 
 ## Phase 0 steps
 
@@ -57,8 +58,8 @@ Phase 0 is done. Phase 1, step 1 is built and its tests pass. Step 2, the noise-
 
 | Step | Goal | Status |
 | --- | --- | --- |
-| 1 | Load the real weights | Built, tests pass |
-| 2 | Noise-by-position generator | Not started |
+| 1 | Load the real weights | Done, understanding checked |
+| 2 | Noise-by-position generator | Built, tests pass |
 | 3 | Our copies of the two random functions | Not started |
 | 4 | Convert script and test clips | Not started |
 | 5 | Listening check and phase review | Not started |
@@ -71,3 +72,11 @@ Phase 0 is done. Phase 1, step 1 is built and its tests pass. Step 2, the noise-
 - **Found:** the speaker codebook is skipped unless `enable_hook()` is called. `load_converter()` calls it, and a test checks it.
 - **Skips:** these tests need `models/pretrained/`. They skip, with a message, on a machine without it.
 - **Not tested yet:** no audio has been converted.
+
+## Phase 1, step 2 notes
+
+- **Built:** `noise()` and `Stream` in `src/dareda/noise.py`, and `docs/NOISE_SPEC.md`.
+- **Tested:** the values match the published SplitMix64 example. Any way of cutting the audio gives the same noise.
+- **Fixed:** the no-PyTorch test only imported `dareda` itself. It now imports every module inside it. It also fails if one imports the reference.
+- **Also done:** Python 3.11 support, for the host app.
+- **For step 3:** define how positions map to output samples, and add it to the spec.

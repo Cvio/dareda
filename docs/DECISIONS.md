@@ -18,6 +18,8 @@ This log records each project choice and why we made it. Read it before reopenin
 - **D10, prenet dropout:** off in our reference.
 - **D11, test speaker:** speaker 0.
 - **D12, host app facts:** context for Phases 5 to 7.
+- **D13, noise generator:** SplitMix64, with separate streams.
+- **D14, noise code:** one copy, in the shipped package.
 
 ## D1: Engine language
 
@@ -110,3 +112,18 @@ This log records each project choice and why we made it. Read it before reopenin
 
 - The host syncs audio and video itself, using `engine.latency`.
 - **Rule:** the engine's delay stays fixed and is reported exactly. It never varies with chunk size or load.
+
+## D13: Noise generator
+
+- **Date:** 2026-12-12
+- **Decision:** SplitMix64, written by us. The starting phase and the aperiodic noise use separate streams.
+- **Why:** it is short, easy to read, and easy to rebuild in another language. Published values prove our version is right.
+- **Streams:** each one owns its own block of positions, so two streams can never share one. The recipe is in `NOISE_SPEC.md`.
+- **For step 3:** positions map to absolute output sample numbers, including the trainer's extra hop and delay trim in `generate_noise`.
+
+## D14: Noise code
+
+- **Date:** 2026-12-12
+- **Decision:** one copy, in `src/dareda/noise.py`. The reference imports it.
+- **Why:** two copies could drift apart.
+- **Rule:** the reference may import `dareda`. `dareda` must never import the reference.

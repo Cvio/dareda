@@ -142,7 +142,7 @@ These were read from the trainer source. Verify each one with a test before you 
 - `overlap_add` sets the initial phase with `torch.rand(batch_size)`.
 - `generate_noise` uses `torch.rand((length + 1) * hop_length)`: uniform noise from -0.5 to 0.5.
 - Replace both with injected noise from a counter-based generator: the value for sample N depends only on N and the seed.
-  Implement the generator identically in the reference and in the shipped engine. Write its spec in `docs/NOISE_SPEC.md`.
+  There is one copy, `src/dareda/noise.py`, and the reference imports it. Its spec is `docs/NOISE_SPEC.md`.
 - `CrossAttention` (in the vocoder prenet) applies 10% dropout even in eval mode. `load_converter()` sets it to 0 (decision D10). Tested.
 - The running phase is accumulated in float64. Keep the streaming phase accumulator in float64.
 - Pitch marks are found where the wrapped phase drops. Streaming must keep the previous sample's phase to detect a drop at a chunk boundary.
@@ -251,6 +251,7 @@ The repo is private on GitHub: `Cvio/dareda`. Work on `main`.
 
 - Never edit `reference/upstream/`. Changes go in `reference/beatrice_ref/`.
 - No network calls, downloads, or telemetry in engine or host code.
+- The reference may import `dareda`. `dareda` must never import the reference.
 - Never import PyTorch in `src/dareda/`. A test enforces it: after importing and running `dareda`, `"torch"` must not be in `sys.modules`.
 - Don't add a dependency without asking Ash. Run-time dependencies are NumPy and ONNX Runtime only. Every dependency must install offline from the wheelhouse.
 - Don't commit model weights, large audio, or `dist/`.
