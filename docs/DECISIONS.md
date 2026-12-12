@@ -10,6 +10,8 @@ This log records each project choice and why we made it. Read it before reopenin
 - **D2, Python versions:** 3.12 and 3.13.
 - **D3, offline packaging:** a release folder with a wheelhouse.
 - **D4, host interface:** the `dareda.Engine` class.
+- **D5, trainer download:** code now, pretrained models when a step needs them.
+- **D6, trainer files we keep:** four small files.
 
 ## D1: Engine language
 
@@ -37,3 +39,15 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Date:** 2026-12-12
 - **Decision:** one Python class, `dareda.Engine`. It takes and returns float32 mono NumPy arrays.
 - **Why:** the host app is Python, so a class is the simplest way in. The same number of samples come out as went in, after a fixed delay.
+
+## D5: Trainer download
+
+- **Date:** 2026-12-12
+- **Decision:** clone the trainer without its large files. Fetch the three pretrained models (about 175 MB) when a step needs them.
+- **Why:** nothing in Phase 0, step 2 uses them. The rest of the 456 MB is mostly training audio.
+
+## D6: Trainer files we keep
+
+- **Date:** 2026-12-12
+- **Decision:** keep `beatrice_trainer/__main__.py`, `LICENSE`, `pyproject.toml`, and `assets/README.md` in `reference/upstream/`.
+- **Why:** `pyproject.toml` lists the trainer's dependencies. `assets/README.md` is the license source for the pretrained files.
