@@ -2,13 +2,14 @@
 
 ## BLUF
 
-Phase 0, steps 1 and 2 are built and their tests pass. Step 3, PyTorch and the smoke test, is next.
+Phase 0, steps 1 to 3 are built and their tests pass. Step 4, the license check, is next.
 
 ## Outline
 
 - **Phase 0 steps:** what is done and what is left.
 - **Step 1 notes:** what we built and what is still open.
 - **Step 2 notes:** the trainer copy, and a correction to our notes.
+- **Step 3 notes:** PyTorch, the loader, and the smoke test.
 
 ## Phase 0 steps
 
@@ -16,7 +17,7 @@ Phase 0, steps 1 and 2 are built and their tests pass. Step 3, PyTorch and the s
 | --- | --- | --- |
 | 1 | Project skeleton, Git rules, decision log | Done, understanding checked |
 | 2 | Pinned trainer copy and hash check | Built, tests pass |
-| 3 | PyTorch on the dev machine, plus the smoke test | Not started |
+| 3 | PyTorch on the dev machine, plus the smoke test | Built, tests pass |
 | 4 | License check | Not started |
 
 ## Step 1 notes
@@ -32,3 +33,10 @@ Phase 0, steps 1 and 2 are built and their tests pass. Step 3, PyTorch and the s
 - **Tested:** each file matches the Git ID Hugging Face publishes, and the SHA-256 in `SOURCE.md`. A copy with Windows line endings is rejected.
 - **Correction:** `__main__.py` has 170,651 characters, not about 137,000. About 70,000 are unreviewed, not 37,000. `CLAUDE.md` and `PLAN.md` are corrected.
 - **For step 3:** the trainer lists `torchaudio` (below 2.9), `tqdm`, `tensorboard`, `soundfile`, and `pyworld` as well as PyTorch and NumPy. Each one we add needs Ash's OK.
+
+## Step 3 notes
+
+- **Built:** the dev packages, `load_trainer()`, and two smoke tests.
+- **Tested:** 23 tests pass on Python 3.12 and 3.13. The trainer builds its model with 20 phone, 9 pitch, and 4 vocoder prenet blocks, as our notes say.
+- **Guard proven:** the no-PyTorch test fails when `dareda` imports the real PyTorch.
+- **Not tested yet:** the model has random weights and has not converted audio. That is Phase 1.

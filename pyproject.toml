@@ -16,7 +16,26 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest",
+    # Needed to import the trainer. torchaudio's limit is the trainer's own,
+    # and it holds torch at 2.8.
+    "torch>=2.1",
+    "torchaudio>=2.1,<2.9",
+    "soundfile",
+    "pyworld",
+    "tqdm",
+    "tensorboard",
 ]
+
+# Use the CPU-only PyTorch build.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchaudio = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["reference"]

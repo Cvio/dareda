@@ -12,6 +12,8 @@ This log records each project choice and why we made it. Read it before reopenin
 - **D4, host interface:** the `dareda.Engine` class.
 - **D5, trainer download:** code now, pretrained models when a step needs them.
 - **D6, trainer files we keep:** four small files.
+- **D7, dev packages:** everything the trainer imports.
+- **D8, loading the trainer:** one loader module.
 
 ## D1: Engine language
 
@@ -51,3 +53,16 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Date:** 2026-12-12
 - **Decision:** keep `beatrice_trainer/__main__.py`, `LICENSE`, `pyproject.toml`, and `assets/README.md` in `reference/upstream/`.
 - **Why:** `pyproject.toml` lists the trainer's dependencies. `assets/README.md` is the license source for the pretrained files.
+
+## D7: Dev packages
+
+- **Date:** 2026-12-12
+- **Decision:** add `torch`, `torchaudio`, `soundfile`, `pyworld`, `tqdm`, and `tensorboard` to the dev group. Use the CPU-only PyTorch build.
+- **Why:** the trainer imports all of them at the top of its file. Real packages let it run exactly as written.
+- **Note:** the trainer needs `torchaudio` below 2.9, which holds PyTorch at 2.8.0. None of these packages ship.
+
+## D8: Loading the trainer
+
+- **Date:** 2026-12-12
+- **Decision:** load it through `load_trainer()` in `reference/beatrice_ref/upstream.py`.
+- **Why:** tests and tools share one clear way in, and the trainer file stays untouched.
