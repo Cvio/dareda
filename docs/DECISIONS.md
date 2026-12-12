@@ -17,6 +17,7 @@ This log records each project choice and why we made it. Read it before reopenin
 - **D9, sharing the pretrained models:** fine inside the team, ask first for anyone else.
 - **D10, prenet dropout:** off in our reference.
 - **D11, test speaker:** speaker 0.
+- **D12, host app facts:** context for Phases 5 to 7.
 
 ## D1: Engine language
 
@@ -92,3 +93,20 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Decision:** all tests use speaker 0 of the base checkpoint, which has 200 speakers.
 - **Why:** one fixed speaker keeps results comparable. The trainer also starts every new voice from speaker 0.
 - **Revisit:** other speakers can be tried at the Phase 1 listening check.
+
+## D12: Host app facts
+
+- **Date:** 2026-12-12
+- **What this is:** facts about the host app, from Ash. They guide Phases 5 to 7.
+
+### ONNX Runtime
+
+- The host app does video streaming and already runs ONNX models. It likely has `onnxruntime` installed.
+- **Rule:** Dareda must work with the host's `onnxruntime` version.
+- **Open item:** Ash will get that version later.
+- **Open item:** also ask which package it is. `onnxruntime-gpu` and `onnxruntime-directml` install into the same folder as `onnxruntime`, so installing two of them together can break both.
+
+### Delay
+
+- The host syncs audio and video itself, using `engine.latency`.
+- **Rule:** the engine's delay stays fixed and is reported exactly. It never varies with chunk size or load.
