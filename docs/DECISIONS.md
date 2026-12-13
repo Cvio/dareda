@@ -287,3 +287,32 @@ A drop-out here means the sound falls more than 6 dB below its loudest point ins
 - **Check before Phase 5:** whether the trainer's math allows blending the codebook output with the original sound features.
 - **First look at the code, not tested:** both have the same shape, so a blend is possible. They have different sizes (the codebook's are scaled to length 1), so the originals would need the same scaling first.
 - **Known limit:** off is not clean (D24), so a middle value may not be clean either. Listen before adding it.
+
+## D26: Streaming tolerances
+
+- **Date:** 2026-12-12
+- **Decision:** streaming must match offline within these limits.
+
+| Precision | Largest error | SNR |
+| --- | --- | --- |
+| float64 | 1e-9 | No limit |
+| float32 | 1e-4 of the loudest sample | At least 60 dB |
+
+- **Watching the headroom:** every matching test records its largest error. The test run prints them, and `PROGRESS.md` keeps a table as parts are joined.
+- **Rule:** never loosen these to make a test pass without asking Ash.
+
+## D27: Streaming state
+
+- **Date:** 2026-12-12
+- **Decision:** state goes into `step()` and comes back out. Each kind of state is a small `NamedTuple` with named, typed fields.
+- **Why:** nothing is hidden, two streams never mix, and ONNX models work the same way.
+- **For Phase 6:** the shipped engine must not create new arrays on each call. Its version may update preallocated buffers in place. The sizes allow that: `history` never changes during a stream.
+
+## D28: Warm-up and lookahead
+
+- **Date:** 2026-12-12
+- **Decision:** a streaming layer returns as many frames as it gets. It reports its *lookahead*, the number of frames its output is late. The first outputs of a stream are warm-up, and the caller skips them.
+- **Layers in a row:** the lookaheads add up. A test checks that the total is exact, and that one frame more or less does not match.
+- **Warm-up must be silenced:** a layer's warm-up frames are not silent, but the offline code has silence there. Without a fix, the next layers remember them. In our test this was wrong by about 7% of the peak for the first 0.64 s. So each layer is told how many warm-up frames will reach it, and remembers them as silence.
+- **Side-by-side parts are different:** the phone extractor and pitch estimator run side by side, not in a row. There the total is the longest delay, and the faster part must wait. The alignment step must handle that.
+- **For `engine.latency`:** the total also includes delays shorter than one frame, and the sample-rate converter. It needs its own exact test on the finished engine.

@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, converting in small chunks, is next.
+Phases 0 and 1 are done. Phase 2, step 1 is built: one convolution, and several in a row, work in small chunks.
 
 ## Outline
 
@@ -17,6 +17,9 @@ Phases 0 and 1 are done. Phase 2, converting in small chunks, is next.
 - **Phase 1, step 3 notes:** our copies of the two random functions.
 - **Phase 1, step 4 notes:** the golden reference, its script, and the test clips.
 - **Phase 1, step 5 notes:** the listening check.
+- **Phase 2 steps:** what is done and what is left.
+- **Phase 2 headroom:** the largest streaming error of each part.
+- **Phase 2, step 1 notes:** causal convolutions.
 
 ## Phase 0 steps
 
@@ -113,3 +116,37 @@ Phases 0 and 1 are done. Phase 2, converting in small chunks, is next.
 - **Reading fixture differences:** a tiny, even difference on another CPU is rounding. Suspect a bug if it is large, sits in one stretch, or the seed or versions in the records don't match.
 - **Open:** pitch on speech (D22), and clicks and buzz with the codebook off (D24).
 - **Open for Phase 5:** a codebook strength setting (D25).
+
+## Phase 2 steps
+
+This list may change as we learn more.
+
+| Step | Goal | Status |
+| --- | --- | --- |
+| 1 | Causal convolutions, alone and in a row | Built, tests pass |
+| 2 | ConvNeXt block | Not started |
+| 3 | Attention | Not started |
+| 4 | Phone extractor | Not started |
+| 5 | Pitch estimator | Not started |
+| 6 | Feature alignment | Not started |
+| 7 | Vocoder | Not started |
+| 8 | The whole chain, and phase review | Not started |
+
+## Phase 2 headroom
+
+The largest difference seen between streaming and offline. The limits are in D26. The last digits can change a little between runs.
+
+| Part | float64 error (limit 1e-9) | float32 error | float32 limit | float32 SNR (at least 60) |
+| --- | --- | --- | --- | --- |
+| One convolution | 2.4e-15 | 2.4e-6 | 3.4e-4 | 129 dB |
+| 3 convolutions in a row | 6.7e-16 | 4.8e-7 | 7.1e-5 | 127 dB |
+| 6 convolutions in a row | 1.7e-16 | 1.0e-7 | 2.8e-5 | 134 dB |
+
+Each row compares with its own limit, because the loudest value differs. These layers have random weights. Later rows will use the real model.
+
+## Phase 2, step 1 notes
+
+- **Built:** `StreamingConv` and `StreamingChain` in `reference/beatrice_ref/streaming.py`. They cover both convolution classes in the trainer.
+- **Built:** the matching check in `tests/matching.py`, which also prints the largest errors.
+- **Confirmed:** the history and lookahead formula in `CLAUDE.md`, for every causal convolution shape in the model.
+- **Found:** a layer's warm-up frames pollute the memory of the layers after it. They are now silenced (D28).
