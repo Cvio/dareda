@@ -59,12 +59,13 @@ These come from the trainer's `assets/` folder. The engine doesn't need them.
 | --- | --- | --- | --- | --- |
 | `assets/noise` | Background noise clips | CC BY 4.0, CC0, and CC BY-SA 3.0 parts | NO | NO |
 | `assets/ir` | Room-echo clips made by a generator tool | None listed separately | NO | NO |
-| `assets/test` | Short Japanese speech clips from Common Voice | CC0 | NO | NO |
-| `tests/fixtures/clips/speech.wav` | One of those speech clips, copied into this repo for tests | CC0 | NO | NO |
+| `assets/test` | Eight short Japanese speech clips from Common Voice. All eight are downloaded next to this repo, for measuring (D38, D39). Two are copied into it, listed below. | CC0 | NO | NO |
+| `tests/fixtures/clips/speech.wav` | One of those clips (`common_voice_ja_38833628`), copied into this repo for tests | CC0 | NO | NO |
+| `tests/fixtures/clips/low_speech.wav` | Another one (`common_voice_ja_38898180`), a low voice | CC0 | NO | NO |
 | `tests/fixtures/clips/silence_then_voice.wav` | The same clip after one second of silence | CC0 | NO | NO |
 | `tests/fixtures/clips/speech_pause_speech.wav` | The same clip with two seconds of silence inside | CC0 | NO | NO |
 | `tests/fixtures/clips/sung_scale.wav` | Tones made by our own script | Ours | NO | NO |
-| `tests/fixtures/golden` | The four clips, converted with the base checkpoint | Made with the MIT models above | NO | NO |
+| `tests/fixtures/golden` | The five clips, converted with the base checkpoint | Made with the MIT models above | NO | NO |
 
 `NO` here means we have no reason to ship them.
 

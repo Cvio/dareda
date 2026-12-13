@@ -1,7 +1,7 @@
 """Make the test clips and their golden outputs in tests/fixtures/.
 
 Run it again after a deliberate change: uv run python tools/make_fixtures.py
-The speech clip is a downloaded file, so it is copied and never generated.
+The speech clips are downloaded files, so they are copied and never generated.
 """
 
 import argparse
@@ -21,6 +21,7 @@ from beatrice_ref.files import INPUT_SAMPLE_RATE, read_clip, write_record
 
 FIXTURES = ROOT / "tests" / "fixtures"
 SEED = 0
+DOWNLOADED = ["speech", "low_speech"]
 
 # Where the speaker pauses between two phrases, in samples: 2.4 s.
 PAUSE_IN_SPEECH = int(2.4 * INPUT_SAMPLE_RATE)
@@ -75,10 +76,11 @@ def main() -> None:
     clips.mkdir(parents=True, exist_ok=True)
     golden.mkdir(exist_ok=True)
 
-    speech_file = clips / "speech.wav"
-    if not speech_file.exists():
-        shutil.copyfile(FIXTURES / "clips" / "speech.wav", speech_file)
-    speech = read_clip(speech_file)
+    for name in DOWNLOADED:
+        clip = clips / f"{name}.wav"
+        if not clip.exists():
+            shutil.copyfile(FIXTURES / "clips" / f"{name}.wav", clip)
+    speech = read_clip(clips / "speech.wav")
     silence = np.zeros(INPUT_SAMPLE_RATE, dtype=np.float32)
     generated = {
         "sung_scale": sung_scale(),
@@ -94,7 +96,7 @@ def main() -> None:
         )
 
     converter = load_converter(PRETRAINED_FOLDER)
-    for name in ("speech", *generated):
+    for name in (*DOWNLOADED, *generated):
         clip = clips / f"{name}.wav"
         output_file = golden / f"{name}.npy"
         np.save(output_file, convert(converter, read_clip(clip), SEED))

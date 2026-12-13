@@ -14,7 +14,13 @@ import torch
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
-CLIPS = ["speech", "sung_scale", "silence_then_voice", "speech_pause_speech"]
+CLIPS = [
+    "speech",
+    "low_speech",
+    "sung_scale",
+    "silence_then_voice",
+    "speech_pause_speech",
+]
 
 # Three octaves of A major, in Hz, from a standard table of note frequencies.
 SCALE = [
@@ -40,12 +46,19 @@ def heard_pitch(converter: Any, clip: str) -> np.ndarray:
     return 55 * 2 ** (bins[0].numpy() / 96)
 
 
-def test_speech_clip_is_the_published_file() -> None:
-    # The SHA-256 that Hugging Face lists for common_voice_ja_38833628_16k.wav.
-    actual = hashlib.sha256((FIXTURES / "clips" / "speech.wav").read_bytes())
-    assert actual.hexdigest() == (
-        "69585aab1f79a930b59405faf9fbfb6ef8d8b4fda594073d119c656fe87771cd"
-    )
+# The SHA-256 that Hugging Face lists for each file.
+PUBLISHED_CLIPS = {
+    # common_voice_ja_38833628_16k.wav
+    "speech": "69585aab1f79a930b59405faf9fbfb6ef8d8b4fda594073d119c656fe87771cd",
+    # common_voice_ja_38898180_16k.wav
+    "low_speech": "e81abb8a6498d082c2124ecb88cb5a8d28f713fd870f8bd5b7414b2b69b49e74",
+}
+
+
+@pytest.mark.parametrize("clip", PUBLISHED_CLIPS)
+def test_speech_clips_are_the_published_files(clip: str) -> None:
+    actual = hashlib.sha256((FIXTURES / "clips" / f"{clip}.wav").read_bytes())
+    assert actual.hexdigest() == PUBLISHED_CLIPS[clip]
 
 
 def test_model_hears_every_note_of_the_sung_scale(converter: Any) -> None:

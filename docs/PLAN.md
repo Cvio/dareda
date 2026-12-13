@@ -111,7 +111,7 @@ We run the trainer's own conversion on one file and make it repeatable. This bec
 
 | Choice | Options | Recommendation | Why |
 | --- | --- | --- | --- |
-| Test clips | Any audio · a planned set | Four short clips: speech, a wide pitch-range clip (a sung scale), silence then a voice, and speech with a pause | Speech is the real use. The scale tests pitch far outside normal speech. The other two test the start of a stream and a pause in a conversation. |
+| Test clips | Any audio · a planned set | Five short clips: speech, a low voice, a wide pitch-range clip (a sung scale), silence then a voice, and speech with a pause | Speech is the real use. The scale tests pitch far outside normal speech. The other two test the start of a stream and a pause in a conversation. |
 | Noise generator | PyTorch's random generator · our own small generator | Our own small generator | NumPy can't reproduce PyTorch's generator. Ours gives identical noise in the PyTorch reference and the NumPy engine. |
 | Speaker for testing | Any speaker in the base model | One speaker, fixed for all tests | One fixed speaker keeps test results comparable. |
 
@@ -150,7 +150,7 @@ Terms:
 
 | Choice | Options | Recommendation | Why |
 | --- | --- | --- | --- |
-| Attention window | 1 s · 2 s · 4 s · 8 s of history | 8 s for now. Open again: see D38 | The phone extractor's attention looks at all past audio. Streaming can't keep endless history. The offline reference can use the same limit, so tests stay fair. |
+| Attention window | 1 s · 2 s · 4 s · 8 s of history | Decided: 8 s (D38) | The phone extractor's attention looks at all past audio. Streaming can't keep endless history. The offline reference can use the same limit, so tests stay fair. |
 | Start of stream | Copy the reflect padding · skip the first frames | Copy it | Keeps the tests strict from sample one. |
 | Internal block size | 10 ms · 40 ms | 10 ms | Lowest delay. The attention groups frames in fours, but we can track that without waiting for four frames. |
 | Exact tolerance numbers | Values above · stricter · looser | Values above, written into DECISIONS.md | A tolerance is a promise. It should be chosen once, on purpose, and never loosened just to pass a test. |
@@ -266,7 +266,7 @@ out = engine.process(chunk)   # float32 array in, same size out
 | Sample format | float32 mono NumPy array · 16-bit integers · stereo | float32 mono | Matches what the model uses. The host can mix to mono first. |
 | Output size | Same count as input · whatever is ready | Same count as input | Simpler for host apps. It matches audio plug-in rules. |
 | Report input that is too loud (open, D35) | A counter · a flag | Decide in Phase 5 | Bad audio from the host should be visible, not silent. |
-| Skip silence in the attention memory (open, D39) | A setting · leave it as the trainer has it | Decide in Phase 5, on real conversations | After a long pause, speech sounds match a little less well. Skipping the silence fixed that in our test. |
+| Skip silence in the attention memory (low priority, D39) | A setting · leave it as the trainer has it | Leave it | After a long pause, speech sounds match a little less well, but Ash could not hear it. |
 
 ## Phase 6: Make it fast enough
 

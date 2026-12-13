@@ -18,7 +18,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 5 are built: the phone extractor an
 - **Phase 1, step 4 notes:** the golden reference, its script, and the test clips.
 - **Phase 1, step 5 notes:** the listening check.
 - **Phase 2 steps:** what is done and what is left.
-- **Goal correction:** singing is not the goal. The history length was measured again on speech.
+- **Goal correction:** singing is not the goal. The history length and silence were measured again on eight speech clips.
 - **Phase 2 headroom:** the largest streaming error of each part.
 - **Pick margins:** how close the codebook and the pitch came to a different pick.
 - **Phase 2, step 1 notes:** causal convolutions.
@@ -106,7 +106,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 5 are built: the phone extractor an
 ## Phase 1, step 4 notes
 
 - **Built:** `convert()` in `reference/beatrice_ref/convert.py`, the script `tools/convert.py`, and `tools/make_fixtures.py`.
-- **Built:** three test clips and their golden outputs in `tests/fixtures/`. A fourth was added later (D18). Each golden output has a JSON record of the seed, PyTorch version, and CPU.
+- **Built:** three test clips and their golden outputs in `tests/fixtures/`. Two more were added later (D18). Each golden output has a JSON record of the seed, PyTorch version, and CPU.
 - **Tested:** a whole conversion matches the untouched trainer exactly, given the same random values.
 - **Tested:** on the wide pitch-range clip, the model hears every pitch from 110 Hz to 880 Hz, and a steady wobble.
 - **Found:** output also depended on which kind of CPU core the program started on. `convert()` now turns oneDNN off (D17).
@@ -133,16 +133,17 @@ This list may change as we learn more.
 | 3 | Attention, and the last two stacks | Done, understanding checked |
 | 4 | Phone extractor | Done, understanding checked |
 | 5 | Pitch estimator | Built, tests pass |
-| 6 | Feature alignment | On hold until D38 and D39 are settled |
+| 6 | Feature alignment | Waiting for Ash's choices |
 | 7 | Vocoder | Not started |
 | 8 | The whole chain, and phase review | Not started |
 
 ## Goal correction
 
 - **Dareda is for conversation,** not singing (D37). The docs are corrected.
-- **Added:** the test clip `speech_pause_speech.wav`.
-- **Waiting for Ash:** the history length (D38), and what to do about silence (D39).
-- **Step 6 is on hold** until then.
+- **Added:** the test clips `speech_pause_speech.wav` and `low_speech.wav`.
+- **Tested once on all seven new clips:** the phone extractor and pitch estimator match offline, and no pick changes. Only `low_speech` was added, because it has by far the tightest pitch picks.
+- **Settled:** 8 s of history stays (D38). Skipping silence is a low-priority Phase 5 option (D39).
+- **Checked on eight speakers' clips:** 4 s and 8 s score the same, and the long-pause effect is smaller than on the first clip.
 
 ## Phase 2 headroom
 
@@ -183,12 +184,13 @@ The codebook averages the 4 entries nearest to each frame. If rounding closes th
 | Clip | Smallest gap | Largest share of a frame's gap that float32 rounding used up |
 | --- | --- | --- |
 | Speech | 2.5e-6 | 7.1% |
+| Low speech | 1.1e-4 | 0.8% |
 | Sung scale | 2.1e-5 | 0.3% |
 | Silence, then voice | 2.4e-5 | 2.3% |
 | Speech, pause, speech | 2.5e-6 | 2.4% |
 
 - **What Phase 4 has to beat:** a pick flips at 100%. So ONNX Runtime's rounding can be about 14 times larger than streaming's before a flip on these clips.
-- **This share moves between runs:** speech used 2.4% when three clips ran side by side, and 7.1% with four. Grouping changes the rounding a little.
+- **This share moves between runs:** speech used 2.4%, 7.1%, and 4.8% with three, four, and five clips side by side. The table keeps the worst. Grouping changes the rounding a little.
 - **Open question for Phase 4:** D33.
 
 ### Pitch
@@ -198,10 +200,12 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 | Clip | Smallest gap | Largest share of a frame's gap that float32 rounding used up |
 | --- | --- | --- |
 | Speech | 6.5e-4 | 0.7% |
+| Low speech | 4.8e-5 | 16% |
 | Sung scale | 1.6e-3 | 0.2% |
 | Silence, then voice | 3.3e-4 | 0.7% |
-| Speech, pause, speech | 2.4e-4 | 1.4% |
+| Speech, pause, speech | 2.4e-4 | 1.7% |
 
+- **What Phase 4 has to beat:** on low speech, ONNX Runtime's rounding can be about 6 times larger than streaming's before a pitch pick flips.
 - **Groups often nearly tie,** by as little as 1.5e-9. That is harmless when both groups hold the same best pitch, so those ties are not counted.
 
 ## Phase 2, step 1 notes

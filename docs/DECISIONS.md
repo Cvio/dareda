@@ -163,8 +163,9 @@ This log records each project choice and why we made it. Read it before reopenin
 ## D18: Test clips
 
 - **Date:** 2026-12-12
-- **Decision:** four clips in `tests/fixtures/clips/`. The fourth was added on 2026-12-13.
+- **Decision:** five clips in `tests/fixtures/clips/`. The last two were added on 2026-12-13.
     - `speech.wav`: Common Voice clip `ja_38833628`, from the trainer's test folder. CC0.
+    - `low_speech.wav`: a low voice, about 101 Hz. Added because it is the hardest clip for pitch picks: float32 rounding uses 16% of a frame's gap, against less than 2% on the other clips.
     - `sung_scale.wav`: made by a script. 22 notes from 110 Hz to 880 Hz, then one 440 Hz note with vibrato.
     - `silence_then_voice.wav`: one second of silence, then the speech clip.
     - `speech_pause_speech.wav`: the speech clip with 2 seconds of silence inside, where the speaker pauses anyway. This is what a conversation looks like.
@@ -273,7 +274,7 @@ This log records each project choice and why we made it. Read it before reopenin
 ## D30: Attention history
 
 - **Date:** 2026-12-12
-- **Status:** the value is open again, because it was chosen on the sung scale. D38 has the numbers for speech.
+- **Status:** confirmed for speech in D38. The evidence below is from the sung scale.
 - **Decision:** the phone extractor's self-attention looks back 8 seconds (800 frames). It is a setting, `HISTORY_FRAMES`.
 - **Why a limit:** the trainer looks back without limit, and a stream never ends.
 - **Why not 4 s, as planned:** the plan used 4 s because the trainer trains on 4 s clips. The phone extractor was trained separately, so that number may not apply to it.
@@ -364,12 +365,39 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **What stays:** the sung scale and its tests, as a wide pitch-range test clip.
 - **Rule from now on:** choose settings by measuring speech.
 
-## D38: Open, history length for speech
+## D38: History length for speech
 
 - **Date:** 2026-12-13
-- **Waiting for Ash.** `HISTORY_FRAMES` stays at 800 (8 s) until then.
-- **How we measured:** the speech clip was cut at its natural pause into two halves. Each half was converted with the other half before it. That was done with three voice heights and two output speakers, so each number is the average of 12 cases.
-- **Sound match:** how close the phone features of the output are to those of the input, from 0 to 1. Higher means the words survive better. Changing only the noise seed gives 0.857. A very short history of 0.24 s gives 0.798.
+- **Decision, by Ash:** keep 8 s. `HISTORY_FRAMES` stays at 800.
+- **Ash's reason, from the first check:** 8 s matched unlimited after a 2 s pause, 4 s did not, and the cost is small.
+- **That reason did not hold up on more speakers.** On eight clips, 4 s and 8 s score the same. The table is below.
+- **What still supports 8 s:** it does no harm in ordinary talk, it is closer to the trainer's unlimited history, and it costs little.
+- **If memory or speed gets tight in Phase 6:** 4 s is a safe fallback on these numbers.
+- **Cost of 8 s over 4 s:** about 8 MB more memory, and about 0.02 ms more work for each 10 ms frame.
+
+### How we measured
+
+- Each clip was cut at a natural pause into two parts. Each part was converted with the other part before it, for output speakers 0 and 100.
+- *Sound match* is how close the phone features of the output are to those of the input, from 0 to 1. Higher means the words survive better.
+- **For scale:** changing only the noise seed moves it by 0.002. A far too short history of 0.24 s lowers it by 0.043.
+
+### Wider check: eight clips, 32 cases
+
+These are the trainer's eight test clips. Their typical pitch runs from 101 to 259 Hz. "12 s of talk" is the other part, repeated.
+
+| History | Talk, no pause | 12 s of talk | After a 2 s pause | After an 8 s pause |
+| --- | --- | --- | --- | --- |
+| 2 s | 0.889 | 0.887 | 0.888 | 0.880 |
+| 4 s | 0.890 | 0.894 | 0.887 | 0.884 |
+| 8 s | 0.889 | 0.892 | 0.889 | 0.880 |
+| Unlimited | 0.889 | 0.890 | 0.889 | 0.891 |
+
+- **After a 2 s pause,** 8 s beats 4 s by 0.002, in 5 of 8 clips. That is no more than changing the noise seed does.
+- **Drop-outs are rare at every setting:** under 1% of the loud frames fall more than 10 dB.
+
+### First check: one clip, 12 cases
+
+Two of its three voice heights were made by a tool.
 
 | History | Speech, no pause | After a 2 s pause | After an 8 s pause |
 | --- | --- | --- | --- |
@@ -378,32 +406,33 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 | 8 s | 0.857 | 0.854 | 0.818 |
 | Unlimited | 0.857 | 0.854 | 0.853 |
 
-- **Drop-outs are not a problem in speech.** Between 0.3% and 1.6% of the loud frames fall more than 10 dB, at every setting from 2 s up. More history does not lower that.
-- **Recommendation:** keep 8 s. After a normal pause of 2 s, the match stays at 0.854. With 4 s of history it falls to 0.839.
-- **Weak spot of 8 s:** after an 8 s pause it scores lowest, because the memory then holds only silence. D39 is about fixing that.
-- **Cost of 8 s over 4 s:** about 8 MB more memory, and about 0.02 ms more work for each 10 ms frame.
-- **Limits:** one 5.6 s recording of one person. Two of the three voice heights are made from it by a tool. Nobody has listened to the differences yet.
+### Limits
 
-## D39: Open, silence in the attention memory
+- All eight clips are read aloud in Japanese, not real conversation. Nobody has listened to 4 s against 8 s on speech.
+
+## D39: Silence in the attention memory
 
 - **Date:** 2026-12-13
-- **Waiting for Ash.**
-- **Found:** long silence fills the attention memory and pushes the speech out. These numbers use the 8 s history, as in D38.
+- **Decision, by Ash:** keep the reference like the trainer. Skipping silence is a **low-priority option for Phase 5**, because the effect can be measured but not heard.
+- **Heard by Ash** in `13` (8 s) and `14` (unlimited), which hold speech, an 8 s pause, and speech: the speech after the pause is clear in both, with good syllables. They sound the same or very close. So the drop after a long pause is not audible.
+- **The cause:** long silence fills the attention memory and pushes the speech out.
+- **If we do it,** the hard part is telling silence from quiet speech.
+
+### Wider check: eight clips, 32 cases, 8 s of history
 
 | Before the speech | Sound match | Frames with a poor match (below 0.5) | Frames more than 10 dB too quiet |
 | --- | --- | --- | --- |
-| Speech, no pause | 0.857 | 0.5% | 1.3% |
-| Speech, 2 s pause | 0.854 | 0.5% | 1.0% |
-| Speech, 8 s pause | 0.818 | 4.7% | 0.3% |
-| Speech, 8 s pause with quiet room noise | 0.825 | 3.6% | 0.3% |
-| Nothing at all | 0.852 | 1.1% | 1.0% |
-| Speech, 8 s pause, attention skips the silence | 0.859 | 0.4% | 1.4% |
+| Talk, no pause | 0.889 | 0.6% | 0.8% |
+| Talk, 2 s pause | 0.889 | 0.6% | 0.7% |
+| Talk, 8 s pause | 0.880 | 0.7% | 0.4% |
+| Talk, 8 s pause with quiet room noise | 0.881 | 1.0% | 0.5% |
+| Nothing at all | 0.889 | 0.6% | 0.9% |
+| Talk, 8 s pause, attention skips the silence | 0.888 | 0.6% | 0.8% |
 
-- **Speech is hurt differently from the scale.** It does not drop out. After a long pause, the sounds match a little less well, in all 12 cases.
-- **On the scale** the effect was drop-outs: 1385 ms with nothing before it, and 3095 ms after 8 s of silence.
-- **Skipping silence fixed it for speech.** Silent frames stay out of the memory, so the last words before the pause are still there.
-- **Recommendation:** keep the reference as the trainer has it. Try skipping silence in Phase 5, as a setting, and test it on real conversations with room noise.
-- **To settle then:** how to tell silence from quiet speech.
+- **The effect is real but small.** The long pause lowers the match by 0.009, in 7 of 8 clips. The first check, on the clip Ash listened to, showed a bigger drop: 0.857 to 0.818.
+- **Skipping silence still fixes most of it.**
+- **A cold start does no harm to speech.**
+- **On the sung scale** the effect was drop-outs: 1385 ms with nothing before it, and 3095 ms after 8 s of silence.
 
 ## Notes for a possible future singing project
 
