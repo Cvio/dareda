@@ -9,9 +9,10 @@ import torch
 from dareda.noise import excitation, starting_phase
 
 from beatrice_ref import vocoder
+from beatrice_ref.streaming import FRAME_SAMPLES, SILENT_START_FRAMES
 from beatrice_ref.upstream import load_trainer
 
-FRAME_SAMPLES = 160  # Input samples in one 10 ms frame, at 16 kHz.
+OUTPUT_FRAME_SAMPLES = 240  # Output samples in one 10 ms frame, at 24 kHz.
 
 # The model fills the start of its pitch track with a mirror copy of later frames.
 # With fewer than 5 frames there is not enough to mirror, and it crashes (D20).
@@ -19,7 +20,13 @@ SHORTEST_CLIP = 5 * FRAME_SAMPLES
 
 
 def convert(
-    converter: Any, audio: np.ndarray, seed: int, history_frames: int | None = None
+    converter: Any,
+    audio: np.ndarray,
+    seed: int,
+    history_frames: int | None = None,
+    pitch_shift: float = 0.0,
+    formant_shift: float = 0.0,
+    silent_start: bool = False,
 ) -> np.ndarray:
     """Convert 16 kHz mono audio to 24 kHz mono audio, with speaker 0.
 
@@ -29,12 +36,22 @@ def convert(
     seed: picks the noise. The same audio and seed always give the same output.
     history_frames: how far back the phone extractor's attention may look, as in
         streaming. `None` means no limit, which is what the trainer does.
+    pitch_shift: in semitones. The model rounds it to the nearest 1/8.
+    formant_shift: from -2 to +2 semitones, in steps of 0.5. Higher sounds like a
+        smaller person.
+    silent_start: convert as if 60 ms of silence came first, as in streaming. The
+        output for that silence is cut off again, so nothing moves in time.
     Returns 240 float32 samples for each whole 160-sample input frame.
     """
-    if len(audio) < SHORTEST_CLIP:
-        raise ValueError(f"need at least {SHORTEST_CLIP} samples, got {len(audio)}")
+    shortest = FRAME_SAMPLES if silent_start else SHORTEST_CLIP
+    if len(audio) < shortest:
+        raise ValueError(f"need at least {shortest} samples, got {len(audio)}")
+    check_formant_shift(formant_shift)
     # Cut the leftover first. The model looks ahead, so it would hear those samples.
     audio = audio[: len(audio) // FRAME_SAMPLES * FRAME_SAMPLES]
+    silent_frames = SILENT_START_FRAMES if silent_start else 0
+    silence = np.zeros(silent_frames * FRAME_SAMPLES, dtype=np.float32)
+    audio = np.concatenate([silence, audio])
 
     phone_extractor = converter.frozen_modules["phone_extractor"]
     with (
@@ -46,10 +63,18 @@ def convert(
         output = converter(
             torch.from_numpy(audio)[None, None],
             target_speaker_id=torch.tensor([0]),
-            formant_shift_semitone=torch.tensor([0.0]),
-            pitch_shift_semitone=torch.tensor([0.0]),
+            formant_shift_semitone=torch.tensor([float(formant_shift)]),
+            pitch_shift_semitone=torch.tensor([float(pitch_shift)]),
         )
-    return output[0, 0].numpy()
+    return output[0, 0, silent_frames * OUTPUT_FRAME_SAMPLES :].numpy()
+
+
+def check_formant_shift(semitones: float) -> None:
+    """Raise an error for a formant shift that the model was not trained on."""
+    if not (-2 <= semitones <= 2 and semitones % 0.5 == 0):
+        raise ValueError(
+            f"formant shift must be -2 to +2 in steps of 0.5, got {semitones}"
+        )
 
 
 @contextmanager

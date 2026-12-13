@@ -7,8 +7,10 @@ import numpy as np
 import pytest
 import torch
 from beatrice_ref.convert import convert, limited_history
+from beatrice_ref.files import read_clip
 from beatrice_ref.upstream import load_trainer
 from dareda.noise import Stream, noise
+from matching import CLIPS_FOLDER
 
 
 @pytest.fixture(autouse=True)
@@ -166,3 +168,87 @@ def test_convert_can_limit_its_history(converter: Any) -> None:
     assert np.abs(short - unlimited).max() > 1e-3
     # And the limit is gone again afterwards.
     np.testing.assert_array_equal(convert(converter, audio, seed=0), unlimited)
+
+
+def loudest_repeat(audio: np.ndarray) -> float:
+    """Return the pitch of a steady sound at 24 kHz, in Hz.
+
+    It finds the shortest shift, from 2.5 ms to 16 ms, at which the sound nearly
+    repeats itself.
+    """
+    middle = audio[6000:18000].astype(np.float64)
+    shifts = np.arange(60, 385)
+    match = np.array([np.corrcoef(middle[:-s], middle[s:])[0, 1] for s in shifts])
+    peaks = (match[1:-1] > match[:-2]) & (match[1:-1] > match[2:])
+    good = peaks & (match[1:-1] > 0.9 * match.max())
+    return 24000 / shifts[1:-1][good][0]
+
+
+@pytest.mark.parametrize(("semitones", "pitch"), [(0, 150), (12, 300), (-12, 75)])
+def test_pitch_shift_moves_the_pitch_by_semitones(
+    converter: Any, semitones: float, pitch: float
+) -> None:
+    output = convert(converter, buzz(16000), seed=0, pitch_shift=semitones)
+    assert loudest_repeat(output) == pytest.approx(pitch, rel=0.02)
+
+
+def test_higher_formant_shift_makes_a_brighter_sound(converter: Any) -> None:
+    def brightness(formant_shift: float) -> float:
+        output = convert(converter, buzz(16000), seed=0, formant_shift=formant_shift)
+        power = np.abs(np.fft.rfft(output[6000:18000])) ** 2
+        frequencies = np.fft.rfftfreq(12000, 1 / 24000)
+        return float((power * frequencies).sum() / power.sum())
+
+    assert brightness(-2.0) < brightness(0.0) < brightness(2.0)
+
+
+def test_settings_of_zero_change_nothing(converter: Any) -> None:
+    audio = buzz(16000)
+    zeros = convert(converter, audio, seed=0, pitch_shift=0.0, formant_shift=0.0)
+    np.testing.assert_array_equal(zeros, convert(converter, audio, seed=0))
+
+
+@pytest.mark.parametrize("formant_shift", [-2.5, 2.5, 0.25])
+def test_formant_shift_outside_the_trained_steps_is_rejected(
+    converter: Any, formant_shift: float
+) -> None:
+    # The model learned 9 steps: -2 to +2 semitones, half a semitone apart.
+    with pytest.raises(ValueError, match="formant shift"):
+        convert(converter, buzz(16000), seed=0, formant_shift=formant_shift)
+
+
+def test_silent_start_is_the_same_as_60_ms_of_silence_cut_off_again(
+    converter: Any,
+) -> None:
+    audio = buzz(16000)
+    with_silence = np.concatenate([np.zeros(960, dtype=np.float32), audio])
+    expected = convert(converter, with_silence, seed=0)[1440:]
+    actual = convert(converter, audio, seed=0, silent_start=True)
+    np.testing.assert_array_equal(actual, expected)
+
+
+def test_silent_start_does_not_delay_the_output(converter: Any) -> None:
+    audio = read_clip(CLIPS_FOLDER / "speech.wav")
+
+    def loudness(silent_start: bool) -> np.ndarray:
+        """Return the loudness of each 10 ms, in decibels."""
+        output = convert(converter, audio, seed=0, silent_start=silent_start)
+        power = (output.reshape(-1, 240) ** 2).mean(axis=1)
+        return 10 * np.log10(power + 1e-8)
+
+    without, with_silence = loudness(False), loudness(True)
+    assert len(without) == len(with_silence)
+    # Slide one over the other. They must line up best when not moved at all.
+    shifts = range(-10, 11)
+    match = [
+        np.corrcoef(without[10:-10], np.roll(with_silence, s)[10:-10])[0, 1]
+        for s in shifts
+    ]
+    assert shifts[int(np.argmax(match))] == 0
+    assert max(match) > 0.98
+
+
+def test_silent_start_makes_one_frame_enough(converter: Any) -> None:
+    assert convert(converter, buzz(160), seed=0, silent_start=True).shape == (240,)
+    with pytest.raises(ValueError, match="at least 160 samples"):
+        convert(converter, buzz(159), seed=0, silent_start=True)

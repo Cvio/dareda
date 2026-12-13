@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 5 are built: the phone extractor and the pitch estimator both stream, from audio samples.
+Phases 0 and 1 are done. Phase 2, steps 1 to 6 are built: everything up to the vocoder streams, from audio samples.
 
 ## Outline
 
@@ -26,6 +26,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 5 are built: the phone extractor an
 - **Phase 2, step 3 notes:** attention.
 - **Phase 2, step 4 notes:** the phone extractor.
 - **Phase 2, step 5 notes:** the pitch estimator.
+- **Phase 2, step 6 notes:** joining the features.
 
 ## Phase 0 steps
 
@@ -132,8 +133,8 @@ This list may change as we learn more.
 | 2 | ConvNeXt blocks and the four stacks without attention | Done, understanding checked |
 | 3 | Attention, and the last two stacks | Done, understanding checked |
 | 4 | Phone extractor | Done, understanding checked |
-| 5 | Pitch estimator | Built, tests pass |
-| 6 | Feature alignment | Waiting for Ash's choices |
+| 5 | Pitch estimator | Done, understanding checked |
+| 6 | Feature alignment | Built, tests pass |
 | 7 | Vocoder | Not started |
 | 8 | The whole chain, and phase review | Not started |
 
@@ -170,6 +171,9 @@ The largest difference seen between streaming and offline. The limits are in D26
 | Pitch scores, samples in (real) | 4.7e-14 | 3.1e-5 | 1.8e-3 | 123 dB |
 | Pitch scores, first 5 frames (real) | 2.1e-14 | 1.1e-5 | 1.0e-3 | 120 dB |
 | Pitch output features (real) | Float32 only | 2.7e-6 | 3.6e-5 | 105 dB |
+| Joined features, samples in (real) | 1.1e-14 | 6.7e-6 | 1.4e-3 | 141 dB |
+| Joined features, first 10 frames (real) | 3.6e-15 | 4.3e-6 | 5.2e-4 | 135 dB |
+| Vocoder pitch in Hz (real) | Float32 only | 7.6e-6 | 1.4e-2 | 161 dB |
 
 Each row compares with its own limit, because the loudest value differs. Rows marked "real" use the real weights and inputs from real conversions. The others use random weights.
 
@@ -251,3 +255,14 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Deliberate change:** very loud audio no longer crashes (D34).
 - **For step 8:** the trainer's `sample_pitch` only works in float32. The whole chain in float64 needs a way around that.
 - **Faster test runs:** `tools/run_tests.py` runs the three Python versions side by side (D36).
+
+## Phase 2, step 6 notes
+
+- **Built:** `StreamingJoin` in `reference/beatrice_ref/join.py`. Samples go in, and the vocoder's input comes out.
+- **Built:** `convert()` takes `pitch_shift`, `formant_shift`, and `silent_start`.
+- **Tested against the trainer:** what its own `forward()` hands to the vocoder, at every chunk size, for four mixes of settings. They include +12 and -12 semitones of pitch, and formant shifts of +2, -1.5, and +0.5.
+- **Tested by sound:** +12 semitones doubles the pitch of a 150 Hz tone, and -12 halves it. A higher formant shift makes a brighter sound.
+- **Nothing to remember:** when a phone frame is ready, the energy from 1 frame before and the pitch from 2 frames before are ready too. Those are the ones the trainer joins.
+- **No added delay:** the features are ready 40 samples after a frame ends, the same as the phone extractor alone (D40).
+- **Float64:** the trainer's pitch pick works in float64 when PyTorch's default type is float64. The tests set it. This closes the note from step 5.
+- **Test length:** most of these tests use the first 3 seconds of each clip. One test for each number type uses whole clips.

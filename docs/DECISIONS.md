@@ -434,6 +434,30 @@ Two of its three voice heights were made by a tool.
 - **A cold start does no harm to speech.**
 - **On the sung scale** the effect was drop-outs: 1385 ms with nothing before it, and 3095 ms after 8 s of silence.
 
+## D40: A stream starts as if 60 ms of silence came first
+
+- **Date:** 2026-12-13
+- **Decision, by Ash:** every stream starts with 6 silent frames (`SILENT_START_FRAMES`). `convert(..., silent_start=True)` does the same offline, so tests compare from the first frame on.
+- **The problem it solves:** the trainer fills the missing start of its energy and pitch by mirroring later frames. A live stream does not have those yet (D20).
+- **Why 6:** the mirror copies pitch frame 2, which needs 5.25 frames of audio. With 6 silent frames, all of that is silence, so it is known in advance.
+- **It adds nothing to `engine.latency`.** The silent frames run inside `start()`, before any audio arrives. A test checks that each sample still changes the output of the same chunk that brings it. Another checks that the converted speech does not move in time.
+- **On real speech:** we cut all eight clips to start in the middle of a word. The first 200 ms matched the input about as well with the silent start (0.870) as with the mirror (0.876).
+- **The default of `convert()` stays the trainer's,** so the golden files did not change.
+- **For step 7:** the vocoder must run on the silent frames too, and its noise and starting phase count from the first silent frame, as `convert()` does.
+- **For step 8 and Phase 5:** check the delay again on the whole chain and on `engine.latency`.
+
+## D41: Joining the features
+
+- **Date:** 2026-12-13
+- **Decision, by Ash:** speaker, pitch shift, and formant shift are fixed for each stream. Changing them live comes in Phase 5.
+- **Decision, by Ash:** silent frames get no special handling, as in the trainer.
+- **Formant shift** takes the 9 steps the model learned: -2 to +2 semitones, 0.5 apart. Anything else raises a clear error. The trainer would round it, or crash.
+- **Pitch shift** is rounded to 1/8 of a semitone, as in the trainer. The result stays between 55.4 Hz and 1387 Hz, the limits of the model.
+- **The strength of each phone frame is evened out before joining.** The trainer does this, and our notes had missed it. Loudness then reaches the vocoder only through the energy.
+- **The vocoder's pitch in Hz is not moved by 2 frames,** unlike the pitch inside the joined features. The vocoder's first stage is 2 frames late, so the two meet there.
+- **Pitch in Hz is compared with the float32 tolerance,** because 8 of the 447 possible values round by one last digit, depending on how many are computed together. The pitch numbers behind them must be identical.
+- **For step 7:** the vocoder adds up the pitch over time, so watch whether that last digit moves a pitch mark.
+
 ## Notes for a possible future singing project
 
 **Low priority.** Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.

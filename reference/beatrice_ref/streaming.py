@@ -24,6 +24,11 @@ FRAME_SAMPLES = 160  # Input samples in one 10 ms frame, at 16 kHz.
 # (decision D32).
 GRID_SHIFT = 120
 
+# A stream starts as if this many silent frames came before the audio (decision D40).
+# The trainer fills the start of its pitch track with a mirror copy of frame 2, which
+# needs 5.25 frames of audio. With 6 silent frames, it only copies silence.
+SILENT_START_FRAMES = 6
+
 
 class ConvState(NamedTuple):
     """What a causal convolution remembers between chunks."""

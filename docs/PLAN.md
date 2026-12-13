@@ -138,7 +138,7 @@ Terms:
 - **Many chunk sizes.** 1, 3, and 7 frames, plus random sizes. Proves the state is carried correctly no matter how the audio is cut.
 - **Exact math first.** We run the test first in high precision (float64) on the CPU, with a tolerance near 0.000000001. That proves the logic is exact. Then we run it in normal precision (float32), with a tolerance near 0.0001 of the loudest sample. That proves normal precision is good enough.
 - **One test per part.** Each streaming part is tested against its offline twin before parts are joined.
-- **Edges.** The offline code pads the start of the audio in a special way (reflect padding). Streaming must copy it, or the test skips the first few frames. At the end, we only compare frames that streaming has finished.
+- **Edges.** The offline code pads the start of the audio in a special way (reflect padding). Both start with 60 ms of silence, so the padding only copies silence (D40). At the end, we only compare frames that streaming has finished.
 
 ### What you should understand by the end
 
@@ -151,7 +151,7 @@ Terms:
 | Choice | Options | Recommendation | Why |
 | --- | --- | --- | --- |
 | Attention window | 1 s · 2 s · 4 s · 8 s of history | Decided: 8 s (D38) | The phone extractor's attention looks at all past audio. Streaming can't keep endless history. The offline reference can use the same limit, so tests stay fair. |
-| Start of stream | Copy the reflect padding · skip the first frames | Copy it | Keeps the tests strict from sample one. |
+| Start of stream | Copy the reflect padding · skip the first frames · start with silence | Decided: start as if 60 ms of silence came first (D40) | Keeps the tests strict from sample one, and adds no delay. |
 | Internal block size | 10 ms · 40 ms | 10 ms | Lowest delay. The attention groups frames in fours, but we can track that without waiting for four frames. |
 | Exact tolerance numbers | Values above · stricter · looser | Values above, written into DECISIONS.md | A tolerance is a promise. It should be chosen once, on purpose, and never loosened just to pass a test. |
 
