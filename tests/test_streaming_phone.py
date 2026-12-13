@@ -1,13 +1,10 @@
 """The streaming phone extractor matches the trainer's offline one."""
 
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
 import torch
 from beatrice_ref.convert import limited_history
-from beatrice_ref.converter import PRETRAINED_FOLDER, load_converter
-from beatrice_ref.files import read_clip
 from beatrice_ref.streaming import (
     GRID_SHIFT,
     HISTORY_FRAMES,
@@ -15,25 +12,18 @@ from beatrice_ref.streaming import (
     StreamingPhoneExtractor,
 )
 from beatrice_ref.upstream import load_trainer
-from conftest import CLIPS_FOLDER
 from matching import (
     CHUNK_SIZES,
-    CodebookMargin,
+    CLIPS,
     assert_matches,
-    codebook_margins,
+    assert_same_picks,
     cut,
+    load_clips,
 )
 
 FRAME = 160  # Samples in one 10 ms frame.
 
-
-@pytest.fixture(autouse=True)
-def one_thread() -> Iterator[None]:
-    """Sharing tiny chunks between CPU threads makes these tests much slower."""
-    threads = torch.get_num_threads()
-    torch.set_num_threads(1)
-    yield
-    torch.set_num_threads(threads)
+pytestmark = pytest.mark.usefixtures("one_thread")
 
 
 def make_front_end() -> Any:
@@ -127,33 +117,10 @@ def test_front_end_needs_whole_frames() -> None:
 
 # The real phone extractor, with its real weights and real audio.
 
-CLIPS = ["speech", "sung_scale", "silence_then_voice"]
 SHORT_HISTORY = 40  # Keeps the tests fast. Another test uses the full 8 seconds.
 
 
-@pytest.fixture(scope="module")
-def converters(converter: Any) -> dict[torch.dtype, Any]:
-    """The real model in each number type. The float64 one is a separate copy."""
-    exact = load_converter(PRETRAINED_FOLDER).double()
-    # The trainer keeps these in a plain dict, so `double()` skips them.
-    for module in exact.frozen_modules.values():
-        module.double()
-    return {torch.float32: converter, torch.float64: exact}
-
-
-def load_clips(dtype: torch.dtype) -> tuple[torch.Tensor, list[int]]:
-    """Return all clips as one batch, and how many frames each clip has.
-
-    Shorter clips get silence at the end.
-    """
-    clips = [torch.from_numpy(read_clip(CLIPS_FOLDER / f"{c}.wav")) for c in CLIPS]
-    frames = [len(clip) // FRAME for clip in clips]
-    batch = torch.zeros(len(clips), 1, max(frames) * FRAME, dtype=dtype)
-    for row, clip, count in zip(batch, clips, frames, strict=True):
-        row[0, : count * FRAME] = clip[: count * FRAME]
-    return batch, frames
-
-
+@pytest.mark.slow
 @torch.no_grad()
 @pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
 @pytest.mark.parametrize("chunks", CHUNK_SIZES)
@@ -191,6 +158,7 @@ def codebook_scores(vq: Any, phone: torch.Tensor) -> torch.Tensor:
     return directions.T @ vq.codebooks[0].to(phone.dtype).T
 
 
+@pytest.mark.slow
 @torch.no_grad()
 @pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
 def test_codebook_picks_match_offline(
@@ -219,8 +187,16 @@ def test_codebook_picks_match_offline(
         offline_scores = codebook_scores(vq, offline_before[row, :, :done])
         streamed_picks = streamed_scores.topk(4).indices.sort().values
         offline_picks = offline_scores.topk(4).indices.sort().values
-        flipped = (streamed_picks != offline_picks).any(dim=1).nonzero().flatten()
-        assert not len(flipped), f"{clip}: other picks in frames {flipped.tolist()}"
+        best = offline_scores.topk(5)
+        streamed_best = streamed_scores.gather(1, best.indices)
+        assert_same_picks(
+            "codebook",
+            clip,
+            streamed_picks,
+            offline_picks,
+            streamed_best[:, 3] - streamed_best[:, 4],
+            best.values[:, 3] - best.values[:, 4],
+        )
 
         # The trainer's codebook really uses these picks: it returns their average.
         average = vq.codebooks[0].to(dtype)[offline_picks].mean(dim=1).T
@@ -230,18 +206,4 @@ def test_codebook_picks_match_offline(
             "phone extractor, after codebook",
             streamed_after[row, :, :done],
             offline_after[row, :, :done],
-        )
-
-        # A pick flips when rounding closes the gap between the 4th and 5th nearest.
-        best = offline_scores.topk(5)
-        gap = best.values[:, 3] - best.values[:, 4]
-        streamed_best = streamed_scores.gather(1, best.indices)
-        streamed_gap = streamed_best[:, 3] - streamed_best[:, 4]
-        codebook_margins.append(
-            CodebookMargin(
-                clip=clip,
-                dtype=str(dtype).removeprefix("torch."),
-                smallest_gap=gap.min().item(),
-                used=((streamed_gap - gap).abs() / gap).max().item(),
-            )
         )

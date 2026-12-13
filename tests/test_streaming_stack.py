@@ -2,7 +2,6 @@
 
 import copy
 import math
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -15,13 +14,7 @@ from matching import CHUNK_SIZES, assert_matches, cut, real_stacks
 FRAMES = 200
 
 
-@pytest.fixture(autouse=True)
-def one_thread() -> Iterator[None]:
-    """Sharing tiny chunks between CPU threads makes these tests 8 times slower."""
-    threads = torch.get_num_threads()
-    torch.set_num_threads(1)
-    yield
-    torch.set_num_threads(threads)
+pytestmark = pytest.mark.usefixtures("one_thread")
 
 
 def make_block(**settings: Any) -> Any:
@@ -97,6 +90,7 @@ def windows(frames: torch.Tensor, length: int) -> torch.Tensor:
     return torch.cat([frames[:, :, start : start + length] for start in starts])
 
 
+@pytest.mark.slow
 @torch.no_grad()
 @pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
 @pytest.mark.parametrize("chunks", CHUNK_SIZES)
@@ -140,6 +134,7 @@ def test_real_stack_matches_offline_and_is_late_by_its_lookahead(
     assert_matches(name, streamed[:, :, late:], offline[:, :, :finished])
 
 
+@pytest.mark.slow
 @torch.no_grad()
 @pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
 def test_phone_extractor_matches_offline_past_its_full_history(

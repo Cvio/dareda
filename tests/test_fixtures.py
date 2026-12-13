@@ -72,6 +72,7 @@ def test_silence_clip_is_one_silent_second_then_the_speech() -> None:
     np.testing.assert_array_equal(audio[16000:], read(FIXTURES / "clips" / "speech.wav"))
 
 
+@pytest.mark.slow
 def test_fixtures_regenerate_the_same_way(converter: Any, tmp_path: Path) -> None:
     script = ROOT / "tools" / "make_fixtures.py"
     subprocess.run([sys.executable, script, "--output", tmp_path], check=True)

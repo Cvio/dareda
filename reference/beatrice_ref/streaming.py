@@ -12,6 +12,7 @@ from typing import Any, NamedTuple
 
 import torch
 
+from beatrice_ref import pitch
 from beatrice_ref.upstream import load_trainer
 
 # How far back the phone extractor's attention looks: 8 seconds (decision D30).
@@ -414,3 +415,122 @@ class StreamingPhoneExtractor:
         x, backbone = self.backbone.step(x, state.backbone)
         x = self.phone_extractor.head(torch.nn.functional.gelu(x, approximate="tanh"))
         return x, PhoneState(samples=samples, backbone=backbone)
+
+
+class PitchFeatureState(NamedTuple):
+    """What the pitch features remember between chunks."""
+
+    samples: torch.Tensor  # [batch, 400], the newest input samples.
+    spectrum: torch.Tensor  # [batch, 64, 1], complex: the newest frame's spectrum.
+    warm_up_left: int  # How many of the next frames start before the audio.
+
+
+class StreamingPitchFeatures:
+    """The trainer's `extract_pitch_features`, streaming.
+
+    Each frame needs 200 samples before it and 200 after it. The caller puts
+    `GRID_SHIFT` silent samples before the audio, as for the phone extractor.
+
+    lookahead: 2 frames. Output 0 is silence, and output 1 is the frame before frame 0.
+    lookahead_samples: the future audio a frame really needs.
+    """
+
+    def __init__(self, dtype: torch.dtype) -> None:
+        self.dtype = dtype
+        self.lookahead = 2
+        self.lookahead_samples = self.lookahead * FRAME_SAMPLES - GRID_SHIFT
+
+    def initial_state(self, batch_size: int) -> PitchFeatureState:
+        """Return the state for a new stream."""
+        return PitchFeatureState(
+            samples=torch.zeros(batch_size, pitch.WINDOW - pitch.HOP, dtype=self.dtype),
+            spectrum=torch.zeros(
+                batch_size, pitch.BINS, 1, dtype=self.dtype.to_complex()
+            ),
+            warm_up_left=self.lookahead,
+        )
+
+    def step(
+        self, chunk: torch.Tensor, state: PitchFeatureState
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, PitchFeatureState]:
+        """Turn [batch, 1, samples] into frequencies, repeats, and energy.
+
+        `pitch.extract_pitch_features` describes the three outputs.
+        """
+        if chunk.size(2) % FRAME_SAMPLES != 0:
+            raise ValueError(f"need whole frames of 160 samples, got {chunk.size(2)}")
+        samples = torch.cat([state.samples, chunk[:, 0]], dim=1)
+        # The window of the frame before frame 0 already holds real audio. Offline,
+        # frame 0 sees nothing before it, so the warm-up frames must be forgotten.
+        warm_up = min(state.warm_up_left, chunk.size(2) // FRAME_SAMPLES)
+        frequencies, repeats, energy, spectrum = pitch.extract_pitch_features(
+            samples, state.spectrum, warm_up
+        )
+        new_state = PitchFeatureState(
+            samples=samples[:, -state.samples.size(1) :],
+            spectrum=spectrum,
+            warm_up_left=state.warm_up_left - warm_up,
+        )
+        return frequencies, repeats, energy, new_state
+
+
+class PitchState(NamedTuple):
+    """What the pitch estimator remembers between chunks."""
+
+    features: PitchFeatureState
+    backbone: StackState
+
+
+class StreamingPitchEstimator:
+    """A streaming `PitchEstimator`: 160 samples in, 1 frame of scores and energy out.
+
+    The caller puts `GRID_SHIFT` silent samples before the audio. Picking a pitch
+    from the scores looks at one frame at a time, so it needs no state. Use the
+    trainer's `sample_pitch` for that.
+
+    The two outputs run late by different amounts, because only the scores go
+    through the backbone.
+
+    lookahead, lookahead_samples: for the pitch scores.
+    energy_lookahead, energy_lookahead_samples: for the energy.
+    """
+
+    def __init__(self, estimator: Any) -> None:
+        self.estimator = estimator
+        self.features = StreamingPitchFeatures(estimator.head.weight.dtype)
+        self.backbone = StreamingStack(estimator.backbone)
+        self.energy_lookahead = self.features.lookahead
+        self.energy_lookahead_samples = self.features.lookahead_samples
+        self.lookahead = self.features.lookahead + self.backbone.lookahead
+        self.lookahead_samples = (
+            self.features.lookahead_samples + self.backbone.lookahead * FRAME_SAMPLES
+        )
+
+    def initial_state(self, batch_size: int) -> PitchState:
+        """Return the state for a new stream."""
+        return PitchState(
+            features=self.features.initial_state(batch_size),
+            backbone=self.backbone.initial_state(batch_size, self.features.lookahead),
+        )
+
+    def step(
+        self, chunk: torch.Tensor, state: PitchState
+    ) -> tuple[torch.Tensor, torch.Tensor, PitchState]:
+        """Turn [batch, 1, samples] into pitch scores and energy.
+
+        The scores are [batch, pitches, frames]. The energy is [batch, 1, frames].
+        """
+        estimator = self.estimator
+        frequencies, repeats, energy, features = self.features.step(
+            chunk, state.features
+        )
+        # Same order as PitchEstimator.forward(), trainer lines 1290 to 1300.
+        x = torch.nn.functional.gelu(
+            estimator.instfreq_embed_0(frequencies), approximate="tanh"
+        )
+        x = estimator.instfreq_embed_1(x)
+        y = torch.nn.functional.gelu(estimator.corr_embed_0(repeats), approximate="tanh")
+        y = estimator.corr_embed_1(y)
+        x = torch.nn.functional.gelu(x + y, approximate="tanh")
+        x, backbone = self.backbone.step(x, state.backbone)
+        return estimator.head(x), energy, PitchState(features, backbone)

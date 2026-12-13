@@ -88,6 +88,7 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Decision:** `load_converter()` sets the dropout in the trainer's `CrossAttention` to 0. *Dropout* is a training trick that randomly switches off some values.
 - **Why:** the trainer leaves it on even in eval mode, so the same input gives a different output each time. No test could match that.
 - **Effect:** our golden reference differs slightly from the trainer's own test conversions. No trainer file is edited.
+- **See also:** D34, our other deliberate change to the trainer's behavior.
 
 ## D11: Test speaker
 
@@ -374,7 +375,7 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **State:** the newest 80 samples. Each frame is recomputed from its 240 samples. Keeping leftovers for each layer would save only about 0.02 ms per frame.
 - **Delays are counted in samples:** `lookahead_samples` is 40. The host uses `engine.latency` to sync video, so the total must be exact.
 - **Worked out, not yet tested:** for any host chunk size, this part needs 200 samples (12.5 ms): 160 to collect a frame, plus 40. Without the shift it would be 320 (20 ms).
-- **To check in step 5:** a trainer comment says energy looks 12.5 ms ahead and the pitch features 22.5 ms. If so, the same shift serves them too.
+- **Checked in step 5:** energy needs 200 samples after a frame ends, and pitch needs 360. That is 1 and 2 whole frames more than the phone features' 40. So one shift serves all three.
 
 ## D33: Codebook tests, and an open question for Phase 4
 
@@ -383,3 +384,36 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **Why:** the codebook picks the 4 nearest of 512 entries. If the 4th and 5th nearly tie, rounding can flip the pick. One flip typically changes that frame by about 20%.
 - **Result:** no pick flipped. The output after the codebook is identical. The margins are in `PROGRESS.md`.
 - **Open for Phase 4:** ONNX Runtime rounds differently. If a rare flip happens only where the gap is smaller than the rounding error, do we allow it?
+- **Rule for judging a flip** (Ash, step 5): compare that frame's gap with the rounding error in that same frame, for every flipped frame. Don't only count flips. If the gap is about the size of the rounding error, rounding did it. If the gap is much larger, it is a bug. The tests print both numbers for each flipped frame.
+
+## D34: Deliberate change, one check left out of the pitch features
+
+- **Date:** 2026-12-13
+- **Decision:** `reference/beatrice_ref/pitch.py` is our own copy of the trainer's `extract_pitch_features`. It leaves out one check (an `assert`).
+- **What the check did:** it stopped the program when rounding made a value lower than -0.001. The next line already sets all negative values to 0.
+- **Why it's out:** it crashes on very loud audio. A 100 Hz tone at 4 times full scale passes, and at 8 times it crashes. Live audio must not stop.
+- **Same results otherwise:** tests show the copy equals the trainer to the last bit, on all clips and at every loudness the trainer survives.
+- **The other deliberate change** to the trainer's behavior is D10, the dropout.
+
+## D35: Open item for Phase 5, report input that is far too loud
+
+- **Date:** 2026-12-13
+- **Idea:** the engine notices input far beyond full scale, and tells the host with a counter or a flag.
+- **Why:** since D34, such audio no longer crashes. It must be visible, not silent.
+- **To settle then:** the limit, and whether it is a counter or a flag.
+
+## D36: Quick and full test runs
+
+- **Date:** 2026-12-13
+- **Decision:** slow tests are marked `slow`. `tools/run_tests.py` runs all three Python versions side by side.
+
+| When | What runs | Command |
+| --- | --- | --- |
+| While building | Quick tests, all three versions | `uv run python tools/run_tests.py quick` |
+| Before each commit | Quick tests on 3.11 and 3.13, everything on 3.12 | `uv run python tools/run_tests.py commit` |
+| Before each push | Everything, all three versions | `uv run python tools/run_tests.py push` |
+
+- **Why:** one full run takes over 7 minutes, and it grows with each step.
+- **Measured:** three full runs side by side took 9 minutes. One after another, the smaller suite of step 4 took about 20. The quick run takes about 2.
+- **What the quick run skips:** streaming the real model parts, making the fixtures again, the CPU core test, and the check that every pretrained weight loads.
+- **Plain `uv run pytest` still runs everything.**

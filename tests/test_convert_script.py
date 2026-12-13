@@ -49,6 +49,7 @@ def new_programs_start_on(core: int) -> Iterator[None]:
 
 # Many laptops have fast cores first and efficient cores last. PyTorch's math can
 # round differently on each kind.
+@pytest.mark.slow
 @pytest.mark.parametrize("core", [0, os.cpu_count() - 1])
 def test_script_output_is_identical_on_the_first_and_last_cpu_core(
     converter: Any, tmp_path: Path, core: int

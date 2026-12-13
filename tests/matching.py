@@ -2,10 +2,12 @@
 
 import math
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any, NamedTuple
 
 import numpy as np
 import torch
+from beatrice_ref.files import read_clip
 
 # Cut sizes in frames. The last one is a fixed list of random sizes.
 CHUNK_SIZES = {
@@ -15,6 +17,22 @@ CHUNK_SIZES = {
     "7": [7],
     "random": np.random.default_rng(0).integers(1, 20, size=100).tolist(),
 }
+
+CLIPS_FOLDER = Path(__file__).resolve().parent / "fixtures" / "clips"
+CLIPS = ["speech", "sung_scale", "silence_then_voice"]
+
+
+def load_clips(dtype: torch.dtype) -> tuple[torch.Tensor, list[int]]:
+    """Return all clips as one batch, and how many frames each clip has.
+
+    Shorter clips get silence at the end.
+    """
+    clips = [torch.from_numpy(read_clip(CLIPS_FOLDER / f"{c}.wav")) for c in CLIPS]
+    frames = [len(clip) // 160 for clip in clips]
+    batch = torch.zeros(len(clips), 1, max(frames) * 160, dtype=dtype)
+    for row, clip, count in zip(batch, clips, frames, strict=True):
+        row[0, : count * 160] = clip[: count * 160]
+    return batch, frames
 
 
 def real_stacks(converter: Any) -> dict[str, Any]:
@@ -47,16 +65,51 @@ class Match(NamedTuple):
 largest_errors: list[Match] = []
 
 
-class CodebookMargin(NamedTuple):
-    """How close the codebook came to picking a different entry, on one clip."""
+class PickMargin(NamedTuple):
+    """How close a "pick the best" step came to another choice, on one clip."""
 
+    pick: str  # What is picked.
     clip: str
     dtype: str
-    smallest_gap: float  # Between the scores of the 4th and 5th nearest entries.
+    smallest_gap: float  # Between the last accepted choice and the first rejected one.
     used: float  # The largest share of a frame's own gap that rounding used up.
 
 
-codebook_margins: list[CodebookMargin] = []
+pick_margins: list[PickMargin] = []
+
+
+def assert_same_picks(
+    pick: str,
+    clip: str,
+    streamed_picks: torch.Tensor,
+    offline_picks: torch.Tensor,
+    streamed_gap: torch.Tensor,
+    offline_gap: torch.Tensor,
+) -> None:
+    """Check that every frame has the same picks, and record the margins.
+
+    The picks have one row for each frame. A gap is the score of the last accepted
+    choice minus the score of the first rejected one. Both gaps use the offline
+    choices. A pick flips when rounding uses up the whole gap.
+    """
+    used = (streamed_gap - offline_gap).abs() / offline_gap
+    pick_margins.append(
+        PickMargin(
+            pick=pick,
+            clip=clip,
+            dtype=str(offline_gap.dtype).removeprefix("torch."),
+            smallest_gap=offline_gap.min().item(),
+            used=used.max().item(),
+        )
+    )
+    flipped = (streamed_picks != offline_picks).flatten(1).any(dim=1).nonzero()
+    # A huge gap in a flipped frame means a bug, not rounding (decision D33).
+    details = [
+        f"frame {i}: gap {offline_gap[i].item():.1e}, "
+        f"changed by {used[i].item():.1%} of it"
+        for i in flipped.flatten().tolist()
+    ]
+    assert not details, f"{pick}, {clip}: {details}"
 
 
 def cut(frames: torch.Tensor, sizes: list[int]) -> Iterator[torch.Tensor]:

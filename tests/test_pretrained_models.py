@@ -34,6 +34,7 @@ def test_pretrained_files_match_published_sha256(name: str) -> None:
     assert actual == PUBLISHED_SHA256[name]
 
 
+@pytest.mark.slow
 def test_converter_loads_every_pretrained_weight(converter: Any) -> None:
     phone = torch.load(PRETRAINED / "122_checkpoint_03000000.pt", weights_only=True)
     pitch = torch.load(PRETRAINED / "104_3_checkpoint_00300000.pt", weights_only=True)

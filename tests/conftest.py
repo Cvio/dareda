@@ -1,6 +1,6 @@
 """Shared test setup."""
 
-from pathlib import Path
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -8,9 +8,8 @@ import torch
 from beatrice_ref.convert import convert
 from beatrice_ref.converter import PRETRAINED_FOLDER, load_converter
 from beatrice_ref.files import read_clip
-from matching import codebook_margins, largest_errors, real_stacks
+from matching import CLIPS_FOLDER, largest_errors, pick_margins, real_stacks
 
-CLIPS_FOLDER = Path(__file__).resolve().parent / "fixtures" / "clips"
 
 
 @pytest.fixture(scope="session")
@@ -19,6 +18,16 @@ def converter() -> Any:
     if not PRETRAINED_FOLDER.is_dir():
         pytest.skip("models/pretrained/ is missing. CLAUDE.md says how to get it.")
     return load_converter(PRETRAINED_FOLDER)
+
+
+@pytest.fixture(scope="session")
+def converters(converter: Any) -> dict[torch.dtype, Any]:
+    """The real model in each number type. The float64 one is a separate copy."""
+    exact = load_converter(PRETRAINED_FOLDER).double()
+    # The trainer keeps these in a plain dict, so `double()` skips them.
+    for module in exact.frozen_modules.values():
+        module.double()
+    return {torch.float32: converter, torch.float64: exact}
 
 
 @pytest.fixture(scope="session")
@@ -44,6 +53,15 @@ def recorded_inputs(converter: Any) -> dict[tuple[str, str], torch.Tensor]:
     return recorded
 
 
+@pytest.fixture
+def one_thread() -> Iterator[None]:
+    """Sharing tiny chunks between CPU threads makes these tests much slower."""
+    threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    yield
+    torch.set_num_threads(threads)
+
+
 def pytest_terminal_summary(terminalreporter: Any) -> None:
     """Print how close each "streaming matches offline" test came to its limit."""
     if not largest_errors:
@@ -60,12 +78,17 @@ def pytest_terminal_summary(terminalreporter: Any) -> None:
             f"{match.part:<32} {match.dtype:<8} {match.error:8.1e} "
             f"{match.limit:8.1e} {match.snr:4.0f} dB"
         )
-    if not codebook_margins:
+    if not pick_margins:
         return
-    terminalreporter.section("codebook: smallest gap, 4th to 5th nearest")
-    terminalreporter.line(f"{'clip':<32} {'type':<8} {'gap':>8} {'used':>7}")
-    for margin in codebook_margins:
+    terminalreporter.section("picks: smallest gap to another choice")
+    terminalreporter.line(f"{'pick, clip':<32} {'type':<8} {'gap':>8} {'used':>7}")
+    closest = {}
+    for margin in pick_margins:
+        key = (margin.pick, margin.clip, margin.dtype)
+        if key not in closest or margin.used > closest[key].used:
+            closest[key] = margin
+    for margin in closest.values():
         terminalreporter.line(
-            f"{margin.clip:<32} {margin.dtype:<8} {margin.smallest_gap:8.1e} "
-            f"{margin.used:7.2%}"
+            f"{margin.pick + ', ' + margin.clip:<32} {margin.dtype:<8} "
+            f"{margin.smallest_gap:8.1e} {margin.used:7.2%}"
         )

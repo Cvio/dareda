@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 4 are built: the whole phone extractor streams, from audio samples to phone features.
+Phases 0 and 1 are done. Phase 2, steps 1 to 5 are built: the phone extractor and the pitch estimator both stream, from audio samples.
 
 ## Outline
 
@@ -19,11 +19,12 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 4 are built: the whole phone extrac
 - **Phase 1, step 5 notes:** the listening check.
 - **Phase 2 steps:** what is done and what is left.
 - **Phase 2 headroom:** the largest streaming error of each part.
-- **Codebook margins:** how close the codebook came to a different pick.
+- **Pick margins:** how close the codebook and the pitch came to a different pick.
 - **Phase 2, step 1 notes:** causal convolutions.
 - **Phase 2, step 2 notes:** ConvNeXt blocks and stacks.
 - **Phase 2, step 3 notes:** attention.
 - **Phase 2, step 4 notes:** the phone extractor.
+- **Phase 2, step 5 notes:** the pitch estimator.
 
 ## Phase 0 steps
 
@@ -130,8 +131,8 @@ This list may change as we learn more.
 | 1 | Causal convolutions, alone and in a row | Done, understanding checked |
 | 2 | ConvNeXt blocks and the four stacks without attention | Done, understanding checked |
 | 3 | Attention, and the last two stacks | Done, understanding checked |
-| 4 | Phone extractor | Built, tests pass |
-| 5 | Pitch estimator | Not started |
+| 4 | Phone extractor | Done, understanding checked |
+| 5 | Pitch estimator | Built, tests pass |
 | 6 | Feature alignment | Not started |
 | 7 | Vocoder | Not started |
 | 8 | The whole chain, and phase review | Not started |
@@ -157,10 +158,18 @@ The largest difference seen between streaming and offline. The limits are in D26
 | Phone extractor, samples in (real) | 3.1e-16 | 6.0e-7 | 1.9e-5 | 116 dB |
 | Phone extractor, first 5 frames (real) | 1.3e-16 | 8.2e-8 | 9.6e-6 | 123 dB |
 | Phone extractor, after the codebook (real) | 0 | 0 | 3.7e-5 | Identical |
+| Pitch input features and energy | 0 | 0 | 4.7e-5 | Identical |
+| Pitch scores, samples in (real) | 4.7e-14 | 3.1e-5 | 1.8e-3 | 123 dB |
+| Pitch scores, first 5 frames (real) | 2.1e-14 | 1.1e-5 | 1.0e-3 | 120 dB |
+| Pitch output features (real) | Float32 only | 2.7e-6 | 3.6e-5 | 105 dB |
 
 Each row compares with its own limit, because the loudest value differs. Rows marked "real" use the real weights and inputs from real conversions. The others use random weights.
 
-## Codebook margins
+## Pick margins
+
+A pick flips when rounding uses up 100% of a frame's gap. D33 says how to judge a flip.
+
+### Codebook
 
 The codebook averages the 4 entries nearest to each frame. If rounding closes the gap between the 4th and 5th nearest, a pick flips. These are for speaker 0 with the full 8 s history.
 
@@ -172,6 +181,18 @@ The codebook averages the 4 entries nearest to each frame. If rounding closes th
 
 - **What Phase 4 has to beat:** a pick flips at 100%. So ONNX Runtime's rounding can be about 40 times larger than streaming's before a flip on these clips.
 - **Open question for Phase 4:** D33.
+
+### Pitch
+
+The trainer picks the best group of 4 neighboring pitches, then the best pitch inside it. The gap is the smaller of the two ways to get another pitch, as a share of the winner's chance.
+
+| Clip | Smallest gap | Largest share of a frame's gap that float32 rounding used up |
+| --- | --- | --- |
+| Speech | 6.5e-4 | 0.7% |
+| Sung scale | 1.6e-3 | 0.1% |
+| Silence, then voice | 3.3e-4 | 0.5% |
+
+- **Groups often nearly tie,** by as little as 1.5e-9. That is harmless when both groups hold the same best pitch, so those ties are not counted.
 
 ## Phase 2, step 1 notes
 
@@ -205,3 +226,14 @@ The codebook averages the 4 entries nearest to each frame. If rounding closes th
 - **Tested:** all three clips match offline, from frame 0, at every chunk size. The codebook's picks never change.
 - **Delay:** exactly 40 samples after a frame ends. One sample more or less does not match (D32).
 - **Trap found:** the trainer keeps the phone extractor and pitch estimator in a plain dictionary. So `converter.to(float64)` skips them without a warning. A test must convert them itself, and check the type of the output.
+
+## Phase 2, step 5 notes
+
+- **Built:** `reference/beatrice_ref/pitch.py`, our copy of the trainer's pitch feature code. It equals the trainer's to the last bit.
+- **Built:** `StreamingPitchFeatures` and `StreamingPitchEstimator`.
+- **Tested:** all three clips match offline from frame 0, at every chunk size. The picked pitch is the same in every frame.
+- **Delays:** energy is ready 200 samples after a frame ends, and pitch 360. One grid shift serves them and the phone extractor (D32).
+- **Trap handled:** one feature compares each frame with the one before. The warm-up frame before frame 0 already holds real audio, so its spectrum is stored as nothing.
+- **Deliberate change:** very loud audio no longer crashes (D34).
+- **For step 8:** the trainer's `sample_pitch` only works in float32. The whole chain in float64 needs a way around that.
+- **Faster test runs:** `tools/run_tests.py` runs the three Python versions side by side (D36).

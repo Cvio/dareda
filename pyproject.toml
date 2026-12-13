@@ -39,3 +39,7 @@ explicit = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["reference"]
+addopts = "--strict-markers"
+markers = [
+    "slow: takes seconds to minutes. The quick run skips it (decision D36).",
+]
