@@ -263,6 +263,7 @@ out = engine.process(chunk)   # float32 array in, same size out
 | Who converts the sample rate | The engine accepts 44.1 or 48 kHz and converts inside · the host must send 16 kHz | The engine converts inside | Host apps run at 48 kHz. Built-in conversion makes the engine one drop-in piece. It adds about 1 to 2 ms of delay. |
 | Sample format | float32 mono NumPy array · 16-bit integers · stereo | float32 mono | Matches what the model uses. The host can mix to mono first. |
 | Output size | Same count as input · whatever is ready | Same count as input | Simpler for host apps. It matches audio plug-in rules. |
+| Codebook strength (open, D25) | A setting from 0 to 1 · always full | Decide after testing a blend | It may trade some voice likeness for steadier high notes. Off alone adds clicks and buzz. |
 
 ## Phase 6: Make it fast enough
 

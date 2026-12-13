@@ -111,4 +111,5 @@ Phases 0 and 1 are done. Phase 2, converting in small chunks, is next.
 - **Found by Ash:** high sung notes cut in and out. The cause and the numbers are in D21, and the risk is in `PLAN.md`.
 - **Lesson:** an average over a whole note hid the drop-outs. Check inside each note, in small steps.
 - **Reading fixture differences:** a tiny, even difference on another CPU is rounding. Suspect a bug if it is large, sits in one stretch, or the seed or versions in the records don't match.
-- **Open:** pitch on speech (D22).
+- **Open:** pitch on speech (D22), and clicks and buzz with the codebook off (D24).
+- **Open for Phase 5:** a codebook strength setting (D25).

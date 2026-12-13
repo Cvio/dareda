@@ -222,7 +222,7 @@ A drop-out here means the sound falls more than 6 dB below its loudest point ins
 
 - The vocoder can sing high. Given a low "ah" and told to sing each note, it stays within 3 dB on all 22 notes.
 - The trouble starts with high-pitched audio going in. The biggest part is the *speaker codebook*: it replaces each speech sound with the average of the 4 closest sounds stored for the target voice.
-- With the codebook off, speaker 0 stays within 4 dB up to note 20. Notes 21 and 22 still vary by 8 and 16 dB.
+- With the codebook off, speaker 0 stays within 4 dB up to note 20. Notes 21 and 22 still vary by 8 and 16 dB. Steady loudness is not clean sound, though: see D24.
 - The codebook is not the whole story. Other mixes of low and high features also caused drop-outs.
 
 ### Why training audio should help
@@ -249,3 +249,41 @@ A drop-out here means the sound falls more than 6 dB below its loudest point ins
     - `04_sung_scale_original`, `05_sung_scale_converted`, `06_sung_scale_speaker100`
     - `07_silence_then_voice_original`, `08_silence_then_voice_converted`
 - **Also there:** `09_sung_scale_codebook_off`, a one-time comparison for D21.
+
+## D24: Open item, clicks and buzz with the codebook off
+
+- **Date:** 2026-12-12
+- **Heard by Ash in `09_sung_scale_codebook_off`:** faint clicks throughout. Notes get fainter and buzz a little from about note 15 or 16. Note 22 (880 Hz) cuts out.
+- **So** turning the codebook off is not a clean fix.
+
+### Clicks
+
+- There are no sudden sample-to-sample jumps in `09` or in `05_sung_scale_converted`.
+- Both have short bursts above 4 kHz, about 1 ms long: 10 in `09` and 8 in `05`. The input has none.
+- Five of them fall at the same moments in both files, at the start of notes 4 to 8. So those are in `05` too, and not caused by the codebook. The drop-outs don't hide them, because they come before note 10.
+- The other five in `09` are in notes 5 to 10 and are not in `05`.
+- **Open:** we found none after note 10, but Ash hears clicks throughout. These bursts may not be all of what he hears.
+
+### Buzz
+
+*Off-pitch energy* is sound that is not at the note or its overtones. It is measured against the whole note, so closer to 0 is noisier.
+
+| Notes in `09` | Off-pitch energy | Loudness compared with the input |
+| --- | --- | --- |
+| 10 to 13 (277 to 370 Hz) | -39 to -43 dB | 1 to 2 dB quieter |
+| 14 and 15 (415 and 440 Hz) | -31 and -29 dB | 1 to 2 dB quieter |
+| 16 (494 Hz) | -22 dB | 2 dB quieter |
+| 17 to 21 (554 to 831 Hz) | -26 to -31 dB | 3 to 7 dB quieter |
+| 22 (880 Hz) | -14 dB | 9 dB quieter |
+
+- The buzz is real. It rises by about 10 dB at notes 14 and 15 and is strongest at notes 16 and 22.
+- Notes 18 and 19 also have stronger overtones than the input, which sounds harsher.
+- **Open:** which part of the model adds it.
+
+## D25: Open item for Phase 5, a codebook strength setting
+
+- **Date:** 2026-12-12
+- **Idea, from Ash:** a setting from 0 (codebook off) to 1 (full), so a host can trade some voice likeness for steadier high notes.
+- **Check before Phase 5:** whether the trainer's math allows blending the codebook output with the original sound features.
+- **First look at the code, not tested:** both have the same shape, so a blend is possible. They have different sizes (the codebook's are scaled to length 1), so the originals would need the same scaling first.
+- **Known limit:** off is not clean (D24), so a middle value may not be clean either. Listen before adding it.
