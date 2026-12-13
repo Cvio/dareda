@@ -6,7 +6,7 @@ import torch
 from beatrice_ref.files import read_clip
 from beatrice_ref.pitch import extract_pitch_features
 from beatrice_ref.upstream import load_trainer
-from matching import CLIPS_FOLDER
+from matching import CLIPS, CLIPS_FOLDER
 
 
 def our_features(audio: torch.Tensor) -> tuple[torch.Tensor, ...]:
@@ -22,7 +22,7 @@ def tone(loudness: float) -> torch.Tensor:
 
 
 @pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
-@pytest.mark.parametrize("clip", ["speech", "sung_scale", "silence_then_voice"])
+@pytest.mark.parametrize("clip", CLIPS)
 def test_features_equal_the_trainers_frame_for_frame(
     clip: str, dtype: torch.dtype
 ) -> None:

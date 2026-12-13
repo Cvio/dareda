@@ -62,8 +62,9 @@ These come from the trainer's `assets/` folder. The engine doesn't need them.
 | `assets/test` | Short Japanese speech clips from Common Voice | CC0 | NO | NO |
 | `tests/fixtures/clips/speech.wav` | One of those speech clips, copied into this repo for tests | CC0 | NO | NO |
 | `tests/fixtures/clips/silence_then_voice.wav` | The same clip after one second of silence | CC0 | NO | NO |
+| `tests/fixtures/clips/speech_pause_speech.wav` | The same clip with two seconds of silence inside | CC0 | NO | NO |
 | `tests/fixtures/clips/sung_scale.wav` | Tones made by our own script | Ours | NO | NO |
-| `tests/fixtures/golden` | The three clips, converted with the base checkpoint | Made with the MIT models above | NO | NO |
+| `tests/fixtures/golden` | The four clips, converted with the base checkpoint | Made with the MIT models above | NO | NO |
 
 `NO` here means we have no reason to ship them.
 

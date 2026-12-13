@@ -14,7 +14,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
-CLIPS = ["speech", "sung_scale", "silence_then_voice"]
+CLIPS = ["speech", "sung_scale", "silence_then_voice", "speech_pause_speech"]
 
 # Three octaves of A major, in Hz, from a standard table of note frequencies.
 SCALE = [
@@ -100,3 +100,13 @@ def test_golden_output_says_how_it_was_made(clip: str) -> None:
     assert record["speaker"] == 0
     assert record["torch"].startswith("2.")
     assert record["cpu"]
+
+
+def test_speech_pause_speech_is_the_speech_clip_with_2_silent_seconds_inside() -> None:
+    audio = read(FIXTURES / "clips" / "speech_pause_speech.wav")
+    speech = read(FIXTURES / "clips" / "speech.wav")
+    cut = int(2.4 * 16000)  # The speaker pauses here, between two phrases.
+    pause = 2 * 16000
+    np.testing.assert_array_equal(audio[:cut], speech[:cut])
+    assert not audio[cut : cut + pause].any()
+    np.testing.assert_array_equal(audio[cut + pause :], speech[cut:])

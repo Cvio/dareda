@@ -22,6 +22,9 @@ from beatrice_ref.files import INPUT_SAMPLE_RATE, read_clip, write_record
 FIXTURES = ROOT / "tests" / "fixtures"
 SEED = 0
 
+# Where the speaker pauses between two phrases, in samples: 2.4 s.
+PAUSE_IN_SPEECH = int(2.4 * INPUT_SAMPLE_RATE)
+
 # Three octaves of a major scale, in semitones above the lowest note.
 LOWEST_NOTE = 110.0
 SCALE = [12 * octave + step for octave in range(3) for step in (0, 2, 4, 5, 7, 9, 11)]
@@ -80,6 +83,10 @@ def main() -> None:
     generated = {
         "sung_scale": sung_scale(),
         "silence_then_voice": np.concatenate([silence, speech]),
+        # What a conversation looks like: talk, 2 s of silence, more talk.
+        "speech_pause_speech": np.concatenate(
+            [speech[:PAUSE_IN_SPEECH], silence, silence, speech[PAUSE_IN_SPEECH:]]
+        ),
     }
     for name, audio in generated.items():
         soundfile.write(

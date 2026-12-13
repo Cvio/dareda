@@ -20,6 +20,9 @@ This log records each project choice and why we made it. Read it before reopenin
 - **D12, host app facts:** context for Phases 5 to 7.
 - **D13, noise generator:** SplitMix64, with separate streams.
 - **D14, noise code:** one copy, in the shipped package.
+- **D15 and later:** see the headings below.
+- **D37, the goal:** conversation for a video-streaming host, not singing.
+- **Notes for a possible future singing project:** at the end, low priority.
 
 ## D1: Engine language
 
@@ -160,11 +163,12 @@ This log records each project choice and why we made it. Read it before reopenin
 ## D18: Test clips
 
 - **Date:** 2026-12-12
-- **Decision:** three clips in `tests/fixtures/clips/`.
+- **Decision:** four clips in `tests/fixtures/clips/`. The fourth was added on 2026-12-13.
     - `speech.wav`: Common Voice clip `ja_38833628`, from the trainer's test folder. CC0.
     - `sung_scale.wav`: made by a script. 22 notes from 110 Hz to 880 Hz, then one 440 Hz note with vibrato.
     - `silence_then_voice.wav`: one second of silence, then the speech clip.
-- **Why:** singing is the point of this project. Silence then voice tests the start of the stream.
+    - `speech_pause_speech.wav`: the speech clip with 2 seconds of silence inside, where the speaker pauses anyway. This is what a conversation looks like.
+- **Why:** speech is the real use. The sung scale is a wide pitch-range test clip: it checks pitch far above and below normal speech. Silence then voice tests the start of the stream.
 - **Later:** Ash may add real recordings. They stay out of Git, and their tests skip when the file is missing.
 
 ## D19: Golden output files
@@ -198,46 +202,12 @@ This log records each project choice and why we made it. Read it before reopenin
 - **The other way** is to fill the start with something else. Then the first frames differ from this reference, and the Phase 2 tests must allow for that.
 - **Small chunks are fine in principle.** Streaming keeps its past frames, so a chunk may be shorter than 5 frames. Only the very start needs a rule.
 
-## D21: Listening check, and drop-outs on high notes
+## D21: Listening check
 
 - **Date:** 2026-12-12
 - **Listening result, from Ash:** converted speech sounds good for speakers 0 and 100. Each is a different female voice with the same words. The quiet start has no click.
-- **Problem, from Ash:** on the sung scale, notes cut in and out from about note 10 or 11.
+- **On the wide pitch-range clip:** high notes cut in and out. Speech does not do this. The details moved to the notes at the end of this file (D37).
 - **Decision:** keep speaker 0 for the tests (D11). They compare numbers between versions, so drop-outs don't matter there.
-- **Decision:** the training audio for Ash's own voice model should include high singing.
-
-### What we measured
-
-A drop-out here means the sound falls more than 6 dB below its loudest point inside one steady note. The input clip varies by less than 1 dB.
-
-| Speaker | First drop-out | Other notes with drop-outs | Steady again |
-| --- | --- | --- | --- |
-| 0 | Note 10, 277 Hz, 16 dB deep | 11, 12, 13, and 16 to 22 | 14 and 15 |
-| 100 | Note 11, 294 Hz, 8 dB deep and 10 ms long | 21 and 22 (831 and 880 Hz) | 12 to 20 |
-
-- **Not clipping:** the loudest peak is 0.50 for speaker 0 and 0.75 for speaker 100, out of 1.
-- **Not a pitch error:** the vocoder got the right pitch in every frame checked.
-- **Not flicker into noise:** the tone stays at least 18 dB above the noise.
-
-### The cause
-
-- The vocoder can sing high. Given a low "ah" and told to sing each note, it stays within 3 dB on all 22 notes.
-- The trouble starts with high-pitched audio going in. The biggest part is the *speaker codebook*: it replaces each speech sound with the average of the 4 closest sounds stored for the target voice.
-- With the codebook off, speaker 0 stays within 4 dB up to note 20. Notes 21 and 22 still vary by 8 and 16 dB. Steady loudness is not clean sound, though: see D24.
-- The codebook is not the whole story. Other mixes of low and high features also caused drop-outs.
-
-### Why training audio should help
-
-- The trainer builds each codebook from that speaker's own training audio. High singing there puts high sung sounds in the codebook.
-- **Not tested:** we have no trained model yet. The phone extractor is frozen during training, so training cannot fix a weakness in that part.
-
-### Limits of this test
-
-- The scale is a generated "ah", not a person. Real speech raised in pitch did better: the share of loud moments with a drop of more than 10 dB went from about 1% to about 5%.
-
-### Added later: history matters too
-
-The scale also drops out more because it starts with nothing before it. After 5.6 s of speech, speaker 0's drop-outs fall from 1385 ms to 250 ms. See D30 and D31.
 
 ## D22: Open item, pitch on speech
 
@@ -253,45 +223,15 @@ The scale also drops out more because it starts with nothing before it. After 5.
     - `01_speech_original`, `02_speech_converted`, `03_speech_speaker100`
     - `04_sung_scale_original`, `05_sung_scale_converted`, `06_sung_scale_speaker100`
     - `07_silence_then_voice_original`, `08_silence_then_voice_converted`
-- **Also there:** `09_sung_scale_codebook_off`, a one-time comparison for D21.
+- **Also there:** `09_sung_scale_codebook_off`, and `10` to `12`, speech and then the scale at three history limits. `13` and `14` are speech, an 8-second pause, and speech, with 8 s and unlimited history (D38).
 
-## D24: Open item, clicks and buzz with the codebook off
+## D24: Moved, clicks and buzz with the codebook off
 
-- **Date:** 2026-12-12
-- **Heard by Ash in `09_sung_scale_codebook_off`:** faint clicks throughout. Notes get fainter and buzz a little from about note 15 or 16. Note 22 (880 Hz) cuts out.
-- **So** turning the codebook off is not a clean fix.
+- See the notes at the end of this file. It was only heard on the sung scale.
 
-### Clicks
+## D25: Moved, a codebook strength setting
 
-- There are no sudden sample-to-sample jumps in `09` or in `05_sung_scale_converted`.
-- Both have short bursts above 4 kHz, about 1 ms long: 10 in `09` and 8 in `05`. The input has none.
-- Five of them fall at the same moments in both files, at the start of notes 4 to 8. So those are in `05` too, and not caused by the codebook. The drop-outs don't hide them, because they come before note 10.
-- The other five in `09` are in notes 5 to 10 and are not in `05`.
-- **Open:** we found none after note 10, but Ash hears clicks throughout. These bursts may not be all of what he hears.
-
-### Buzz
-
-*Off-pitch energy* is sound that is not at the note or its overtones. It is measured against the whole note, so closer to 0 is noisier.
-
-| Notes in `09` | Off-pitch energy | Loudness compared with the input |
-| --- | --- | --- |
-| 10 to 13 (277 to 370 Hz) | -39 to -43 dB | 1 to 2 dB quieter |
-| 14 and 15 (415 and 440 Hz) | -31 and -29 dB | 1 to 2 dB quieter |
-| 16 (494 Hz) | -22 dB | 2 dB quieter |
-| 17 to 21 (554 to 831 Hz) | -26 to -31 dB | 3 to 7 dB quieter |
-| 22 (880 Hz) | -14 dB | 9 dB quieter |
-
-- The buzz is real. It rises by about 10 dB at notes 14 and 15 and is strongest at notes 16 and 22.
-- Notes 18 and 19 also have stronger overtones than the input, which sounds harsher.
-- **Open:** which part of the model adds it.
-
-## D25: Open item for Phase 5, a codebook strength setting
-
-- **Date:** 2026-12-12
-- **Idea, from Ash:** a setting from 0 (codebook off) to 1 (full), so a host can trade some voice likeness for steadier high notes.
-- **Check before Phase 5:** whether the trainer's math allows blending the codebook output with the original sound features.
-- **First look at the code, not tested:** both have the same shape, so a blend is possible. They have different sizes (the codebook's are scaled to length 1), so the originals would need the same scaling first.
-- **Known limit:** off is not clean (D24), so a middle value may not be clean either. Listen before adding it.
+- See the notes at the end of this file. It was meant for steadier high notes.
 
 ## D26: Streaming tolerances
 
@@ -333,6 +273,7 @@ The scale also drops out more because it starts with nothing before it. After 5.
 ## D30: Attention history
 
 - **Date:** 2026-12-12
+- **Status:** the value is open again, because it was chosen on the sung scale. D38 has the numbers for speech.
 - **Decision:** the phone extractor's self-attention looks back 8 seconds (800 frames). It is a setting, `HISTORY_FRAMES`.
 - **Why a limit:** the trainer looks back without limit, and a stream never ends.
 - **Why not 4 s, as planned:** the plan used 4 s because the trainer trains on 4 s clips. The phone extractor was trained separately, so that number may not apply to it.
@@ -356,15 +297,11 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
   - **4 s:** about 16 or 17 notes play cleanly, then the high notes cut in and out. The final vibrato note is clear.
   - **8 s:** only the 2 or 3 notes before the final note cut out. The final note is clear.
   - **Unlimited:** the same as 8 s. So 8 s gets nearly all the benefit.
-- **Limit of this evidence:** one generated scale and one speaker.
+- **Limit of this evidence:** one generated scale and one speaker, and no speech.
 
-## D31: Open item for Phase 5, warm start
+## D31: Moved, warm start
 
-- **Date:** 2026-12-12
-- **Idea:** preload the attention memory with a few seconds of stored speech, so a song never starts cold.
-- **Why:** singing is the main use, and high notes drop out less when speech comes first (D30).
-- **Test it on real singing,** not only on the generated scale.
-- **To settle then:** whose speech to store, how many seconds, and what `reset()` does.
+- See the notes at the end of this file. It was meant for the start of a song. D39 covers silence in a conversation.
 
 ## D32: The frame grid is shifted by 40 samples
 
@@ -417,3 +354,136 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **Measured:** three full runs side by side took 9 minutes. One after another, the smaller suite of step 4 took about 20. The quick run takes about 2.
 - **What the quick run skips:** streaming the real model parts, making the fixtures again, the CPU core test, and the check that every pretrained weight loads.
 - **Plain `uv run pytest` still runs everything.**
+
+## D37: Correction, singing is not the goal
+
+- **Date:** 2026-12-13
+- **Decision:** Dareda is a conversational voice converter for a video-streaming host, like Beatrice 2. Singing is not a goal. It may become a separate project later.
+- **What went wrong:** earlier messages named singing as the main use, by mistake. D18, D21, D24, D25, D30, D31, and parts of the plan were written on that basis.
+- **What changed:** those entries are reworded. High-note items moved to the notes at the end of this file. Everything we measured is kept.
+- **What stays:** the sung scale and its tests, as a wide pitch-range test clip.
+- **Rule from now on:** choose settings by measuring speech.
+
+## D38: Open, history length for speech
+
+- **Date:** 2026-12-13
+- **Waiting for Ash.** `HISTORY_FRAMES` stays at 800 (8 s) until then.
+- **How we measured:** the speech clip was cut at its natural pause into two halves. Each half was converted with the other half before it. That was done with three voice heights and two output speakers, so each number is the average of 12 cases.
+- **Sound match:** how close the phone features of the output are to those of the input, from 0 to 1. Higher means the words survive better. Changing only the noise seed gives 0.857. A very short history of 0.24 s gives 0.798.
+
+| History | Speech, no pause | After a 2 s pause | After an 8 s pause |
+| --- | --- | --- | --- |
+| 2 s | 0.846 | 0.846 | 0.839 |
+| 4 s | 0.856 | 0.839 | 0.833 |
+| 8 s | 0.857 | 0.854 | 0.818 |
+| Unlimited | 0.857 | 0.854 | 0.853 |
+
+- **Drop-outs are not a problem in speech.** Between 0.3% and 1.6% of the loud frames fall more than 10 dB, at every setting from 2 s up. More history does not lower that.
+- **Recommendation:** keep 8 s. After a normal pause of 2 s, the match stays at 0.854. With 4 s of history it falls to 0.839.
+- **Weak spot of 8 s:** after an 8 s pause it scores lowest, because the memory then holds only silence. D39 is about fixing that.
+- **Cost of 8 s over 4 s:** about 8 MB more memory, and about 0.02 ms more work for each 10 ms frame.
+- **Limits:** one 5.6 s recording of one person. Two of the three voice heights are made from it by a tool. Nobody has listened to the differences yet.
+
+## D39: Open, silence in the attention memory
+
+- **Date:** 2026-12-13
+- **Waiting for Ash.**
+- **Found:** long silence fills the attention memory and pushes the speech out. These numbers use the 8 s history, as in D38.
+
+| Before the speech | Sound match | Frames with a poor match (below 0.5) | Frames more than 10 dB too quiet |
+| --- | --- | --- | --- |
+| Speech, no pause | 0.857 | 0.5% | 1.3% |
+| Speech, 2 s pause | 0.854 | 0.5% | 1.0% |
+| Speech, 8 s pause | 0.818 | 4.7% | 0.3% |
+| Speech, 8 s pause with quiet room noise | 0.825 | 3.6% | 0.3% |
+| Nothing at all | 0.852 | 1.1% | 1.0% |
+| Speech, 8 s pause, attention skips the silence | 0.859 | 0.4% | 1.4% |
+
+- **Speech is hurt differently from the scale.** It does not drop out. After a long pause, the sounds match a little less well, in all 12 cases.
+- **On the scale** the effect was drop-outs: 1385 ms with nothing before it, and 3095 ms after 8 s of silence.
+- **Skipping silence fixed it for speech.** Silent frames stay out of the memory, so the last words before the pause are still there.
+- **Recommendation:** keep the reference as the trainer has it. Try skipping silence in Phase 5, as a setting, and test it on real conversations with room noise.
+- **To settle then:** how to tell silence from quiet speech.
+
+## Notes for a possible future singing project
+
+**Low priority.** Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.
+
+### High notes drop out (from D21)
+
+- **Heard by Ash:** on the sung scale, notes cut in and out from about note 10 or 11.
+- **If a voice model is ever trained for singing:** its training audio should include high singing.
+
+A drop-out here means the sound falls more than 6 dB below its loudest point inside one steady note. The input clip varies by less than 1 dB.
+
+| Speaker | First drop-out | Other notes with drop-outs | Steady again |
+| --- | --- | --- | --- |
+| 0 | Note 10, 277 Hz, 16 dB deep | 11, 12, 13, and 16 to 22 | 14 and 15 |
+| 100 | Note 11, 294 Hz, 8 dB deep and 10 ms long | 21 and 22 (831 and 880 Hz) | 12 to 20 |
+
+- **Not clipping:** the loudest peak is 0.50 for speaker 0 and 0.75 for speaker 100, out of 1.
+- **Not a pitch error:** the vocoder got the right pitch in every frame checked.
+- **Not flicker into noise:** the tone stays at least 18 dB above the noise.
+
+#### The cause
+
+- The vocoder can sing high. Given a low "ah" and told to sing each note, it stays within 3 dB on all 22 notes.
+- The trouble starts with high-pitched audio going in. The biggest part is the *speaker codebook*: it replaces each speech sound with the average of the 4 closest sounds stored for the target voice.
+- With the codebook off, speaker 0 stays within 4 dB up to note 20. Notes 21 and 22 still vary by 8 and 16 dB. Steady loudness is not clean sound, though: see D24.
+- The codebook is not the whole story. Other mixes of low and high features also caused drop-outs.
+
+#### Why training audio should help
+
+- The trainer builds each codebook from that speaker's own training audio. High singing there puts high sung sounds in the codebook.
+- **Not tested:** we have no trained model yet. The phone extractor is frozen during training, so training cannot fix a weakness in that part.
+
+#### Limits of this test
+
+- The scale is a generated "ah", not a person. Real speech raised in pitch did better: the share of loud moments with a drop of more than 10 dB went from about 1% to about 5%.
+
+#### Added later: history matters too
+
+The scale also drops out more because it starts with nothing before it. After 5.6 s of speech, speaker 0's drop-outs fall from 1385 ms to 250 ms. See D30 and D31.
+
+### Clicks and buzz with the codebook off (from D24)
+
+- **Heard by Ash in `09_sung_scale_codebook_off`:** faint clicks throughout. Notes get fainter and buzz a little from about note 15 or 16. Note 22 (880 Hz) cuts out.
+- **So** turning the codebook off is not a clean fix.
+
+#### Clicks
+
+- There are no sudden sample-to-sample jumps in `09` or in `05_sung_scale_converted`.
+- Both have short bursts above 4 kHz, about 1 ms long: 10 in `09` and 8 in `05`. The input has none.
+- Five of them fall at the same moments in both files, at the start of notes 4 to 8. So those are in `05` too, and not caused by the codebook. The drop-outs don't hide them, because they come before note 10.
+- The other five in `09` are in notes 5 to 10 and are not in `05`.
+- **Open:** we found none after note 10, but Ash hears clicks throughout. These bursts may not be all of what he hears.
+
+#### Buzz
+
+*Off-pitch energy* is sound that is not at the note or its overtones. It is measured against the whole note, so closer to 0 is noisier.
+
+| Notes in `09` | Off-pitch energy | Loudness compared with the input |
+| --- | --- | --- |
+| 10 to 13 (277 to 370 Hz) | -39 to -43 dB | 1 to 2 dB quieter |
+| 14 and 15 (415 and 440 Hz) | -31 and -29 dB | 1 to 2 dB quieter |
+| 16 (494 Hz) | -22 dB | 2 dB quieter |
+| 17 to 21 (554 to 831 Hz) | -26 to -31 dB | 3 to 7 dB quieter |
+| 22 (880 Hz) | -14 dB | 9 dB quieter |
+
+- The buzz is real. It rises by about 10 dB at notes 14 and 15 and is strongest at notes 16 and 22.
+- Notes 18 and 19 also have stronger overtones than the input, which sounds harsher.
+- **Open:** which part of the model adds it.
+
+### A codebook strength setting (from D25)
+
+- **Idea, from Ash:** a setting from 0 (codebook off) to 1 (full), so a host can trade some voice likeness for steadier high notes.
+- **To check first:** whether the trainer's math allows blending the codebook output with the original sound features.
+- **First look at the code, not tested:** both have the same shape, so a blend is possible. They have different sizes (the codebook's are scaled to length 1), so the originals would need the same scaling first.
+- **Known limit:** off is not clean (D24), so a middle value may not be clean either. Listen before adding it.
+
+### Warm start (from D31)
+
+- **Idea:** preload the attention memory with a few seconds of stored speech, so a song never starts cold.
+- **Why:** on the sung scale, high notes drop out less when speech comes first (D30). Speech itself loses little from a cold start (D39).
+- **Test it on real singing,** not only on the generated scale.
+- **To settle then:** whose speech to store, how many seconds, and what `reset()` does.

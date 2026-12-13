@@ -18,6 +18,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 5 are built: the phone extractor an
 - **Phase 1, step 4 notes:** the golden reference, its script, and the test clips.
 - **Phase 1, step 5 notes:** the listening check.
 - **Phase 2 steps:** what is done and what is left.
+- **Goal correction:** singing is not the goal. The history length was measured again on speech.
 - **Phase 2 headroom:** the largest streaming error of each part.
 - **Pick margins:** how close the codebook and the pitch came to a different pick.
 - **Phase 2, step 1 notes:** causal convolutions.
@@ -105,22 +106,21 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 5 are built: the phone extractor an
 ## Phase 1, step 4 notes
 
 - **Built:** `convert()` in `reference/beatrice_ref/convert.py`, the script `tools/convert.py`, and `tools/make_fixtures.py`.
-- **Built:** three test clips and their golden outputs in `tests/fixtures/`. Each golden output has a JSON record of the seed, PyTorch version, and CPU.
+- **Built:** three test clips and their golden outputs in `tests/fixtures/`. A fourth was added later (D18). Each golden output has a JSON record of the seed, PyTorch version, and CPU.
 - **Tested:** a whole conversion matches the untouched trainer exactly, given the same random values.
-- **Tested:** the model hears all 22 notes of the sung scale, from 110 Hz to 880 Hz, and the vibrato.
+- **Tested:** on the wide pitch-range clip, the model hears every pitch from 110 Hz to 880 Hz, and a steady wobble.
 - **Found:** output also depended on which kind of CPU core the program started on. `convert()` now turns oneDNN off (D17).
 - **Found:** samples left over at the end changed the last 35 ms of output. `convert()` now cuts them off first.
 - **For Phase 2:** choose what fills the start of the stream. The facts are in D20.
-- **Open:** the test clips are Japanese speech and generated tones. No real singing has been tested.
+- **Open:** the test clips hold one Japanese speaker and generated tones. No real conversation has been tested.
 
 ## Phase 1, step 5 notes
 
 - **Heard by Ash:** speech converts well. The start of the stream is clean.
-- **Found by Ash:** high sung notes cut in and out. The cause and the numbers are in D21, and the risk is in `PLAN.md`.
+- **Found by Ash:** on the wide pitch-range clip, high notes cut in and out. Speech does not. The numbers are in the notes at the end of `DECISIONS.md`.
 - **Lesson:** an average over a whole note hid the drop-outs. Check inside each note, in small steps.
 - **Reading fixture differences:** a tiny, even difference on another CPU is rounding. Suspect a bug if it is large, sits in one stretch, or the seed or versions in the records don't match.
-- **Open:** pitch on speech (D22), and clicks and buzz with the codebook off (D24).
-- **Open for Phase 5:** a codebook strength setting (D25).
+- **Open:** pitch on speech (D22).
 
 ## Phase 2 steps
 
@@ -133,9 +133,16 @@ This list may change as we learn more.
 | 3 | Attention, and the last two stacks | Done, understanding checked |
 | 4 | Phone extractor | Done, understanding checked |
 | 5 | Pitch estimator | Built, tests pass |
-| 6 | Feature alignment | Not started |
+| 6 | Feature alignment | On hold until D38 and D39 are settled |
 | 7 | Vocoder | Not started |
 | 8 | The whole chain, and phase review | Not started |
+
+## Goal correction
+
+- **Dareda is for conversation,** not singing (D37). The docs are corrected.
+- **Added:** the test clip `speech_pause_speech.wav`.
+- **Waiting for Ash:** the history length (D38), and what to do about silence (D39).
+- **Step 6 is on hold** until then.
 
 ## Phase 2 headroom
 
@@ -175,11 +182,13 @@ The codebook averages the 4 entries nearest to each frame. If rounding closes th
 
 | Clip | Smallest gap | Largest share of a frame's gap that float32 rounding used up |
 | --- | --- | --- |
-| Speech | 2.5e-6 | 2.4% |
+| Speech | 2.5e-6 | 7.1% |
 | Sung scale | 2.1e-5 | 0.3% |
-| Silence, then voice | 2.4e-5 | 2.0% |
+| Silence, then voice | 2.4e-5 | 2.3% |
+| Speech, pause, speech | 2.5e-6 | 2.4% |
 
-- **What Phase 4 has to beat:** a pick flips at 100%. So ONNX Runtime's rounding can be about 40 times larger than streaming's before a flip on these clips.
+- **What Phase 4 has to beat:** a pick flips at 100%. So ONNX Runtime's rounding can be about 14 times larger than streaming's before a flip on these clips.
+- **This share moves between runs:** speech used 2.4% when three clips ran side by side, and 7.1% with four. Grouping changes the rounding a little.
 - **Open question for Phase 4:** D33.
 
 ### Pitch
@@ -189,8 +198,9 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 | Clip | Smallest gap | Largest share of a frame's gap that float32 rounding used up |
 | --- | --- | --- |
 | Speech | 6.5e-4 | 0.7% |
-| Sung scale | 1.6e-3 | 0.1% |
-| Silence, then voice | 3.3e-4 | 0.5% |
+| Sung scale | 1.6e-3 | 0.2% |
+| Silence, then voice | 3.3e-4 | 0.7% |
+| Speech, pause, speech | 2.4e-4 | 1.4% |
 
 - **Groups often nearly tie,** by as little as 1.5e-9. That is harmless when both groups hold the same best pitch, so those ties are not counted.
 
@@ -215,9 +225,9 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Built:** `convert()` can limit its history, so streaming has a fair offline twin.
 - **Tested:** the phone extractor's 20 blocks and the vocoder prenet's 4 match offline, on both clips, at every chunk size. One test streams 13.7 s, past the full 8 s history.
 - **Delays:** the phone extractor's stack is 0 frames late. The prenet's stack is 2 frames late.
-- **Found:** history strongly affects drop-outs on high notes (D30).
+- **Found:** on the wide pitch-range clip, history strongly affects drop-outs on high notes (D30). For speech, see D38.
 - **Tightest so far:** the phone extractor's stack, at about 5% of its float32 limit.
-- **Confirmed by listening:** 8 s sounds the same as unlimited (D30).
+- **Confirmed by listening,** on the wide pitch-range clip: 8 s sounds the same as unlimited (D30).
 - **For Phase 4:** a plain softmax over nothing gives NaN. Our attention lets every frame see itself, so that cannot happen.
 
 ## Phase 2, step 4 notes

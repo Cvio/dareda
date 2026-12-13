@@ -19,7 +19,7 @@ CHUNK_SIZES = {
 }
 
 CLIPS_FOLDER = Path(__file__).resolve().parent / "fixtures" / "clips"
-CLIPS = ["speech", "sung_scale", "silence_then_voice"]
+CLIPS = ["speech", "sung_scale", "silence_then_voice", "speech_pause_speech"]
 
 
 def load_clips(dtype: torch.dtype) -> tuple[torch.Tensor, list[int]]:

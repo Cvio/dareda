@@ -39,6 +39,7 @@ I made six assumptions instead of asking you first. Change any of them and I'll 
 - **"Offline" means the shipped folder.** Your development machine may use the internet once, to download the trainer and tools. The folder you copy by USB never needs it.
 - **Pinned trainer version.** We use one exact version of the trainer: commit `f34836d`, version 2.0.0-rc.0. *Pinned* means we never silently move to a newer one.
 - **The trainer file is half-read.** I read the model part of `__main__.py` (about 100k of 171k characters). The export part, which names the model files, is in the rest. Phase 3 starts by reading it.
+- **Dareda is for conversation.** The host streams video, and people talk. Singing is not a goal (D37).
 - **Host apps use 48 kHz.** Most voice and video apps work at 48,000 samples per second. The engine needs 16 kHz in and gives 24 kHz out, so something must convert. Phase 5 decides who.
 - **The host app is Python.** Dareda ships as a Python package. A C library could be added later for non-Python apps.
 
@@ -110,7 +111,7 @@ We run the trainer's own conversion on one file and make it repeatable. This bec
 
 | Choice | Options | Recommendation | Why |
 | --- | --- | --- | --- |
-| Test clips | Any audio · a planned set | Three short clips: speech, a sung scale, and silence then a voice | Speech and singing test different things. Silence then voice tests the start of the stream. |
+| Test clips | Any audio · a planned set | Four short clips: speech, a wide pitch-range clip (a sung scale), silence then a voice, and speech with a pause | Speech is the real use. The scale tests pitch far outside normal speech. The other two test the start of a stream and a pause in a conversation. |
 | Noise generator | PyTorch's random generator · our own small generator | Our own small generator | NumPy can't reproduce PyTorch's generator. Ours gives identical noise in the PyTorch reference and the NumPy engine. |
 | Speaker for testing | Any speaker in the base model | One speaker, fixed for all tests | One fixed speaker keeps test results comparable. |
 
@@ -149,7 +150,7 @@ Terms:
 
 | Choice | Options | Recommendation | Why |
 | --- | --- | --- | --- |
-| Attention window | 1 s · 2 s · 4 s · 8 s of history | Decided: 8 s (D30) | The phone extractor's attention looks at all past audio. Streaming can't keep endless history. Shorter limits gave more drop-outs on high notes. The offline reference can use the same limit, so tests stay fair. |
+| Attention window | 1 s · 2 s · 4 s · 8 s of history | 8 s for now. Open again: see D38 | The phone extractor's attention looks at all past audio. Streaming can't keep endless history. The offline reference can use the same limit, so tests stay fair. |
 | Start of stream | Copy the reflect padding · skip the first frames | Copy it | Keeps the tests strict from sample one. |
 | Internal block size | 10 ms · 40 ms | 10 ms | Lowest delay. The attention groups frames in fours, but we can track that without waiting for four frames. |
 | Exact tolerance numbers | Values above · stricter · looser | Values above, written into DECISIONS.md | A tolerance is a promise. It should be chosen once, on purpose, and never loosened just to pass a test. |
@@ -264,9 +265,8 @@ out = engine.process(chunk)   # float32 array in, same size out
 | Who converts the sample rate | The engine accepts 44.1 or 48 kHz and converts inside · the host must send 16 kHz | The engine converts inside | Host apps run at 48 kHz. Built-in conversion makes the engine one drop-in piece. It adds about 1 to 2 ms of delay. |
 | Sample format | float32 mono NumPy array · 16-bit integers · stereo | float32 mono | Matches what the model uses. The host can mix to mono first. |
 | Output size | Same count as input · whatever is ready | Same count as input | Simpler for host apps. It matches audio plug-in rules. |
-| Warm start (open, D31) | Preload the attention memory with stored speech · start empty | Decide after testing on real singing | High notes drop out less when speech comes first. |
 | Report input that is too loud (open, D35) | A counter · a flag | Decide in Phase 5 | Bad audio from the host should be visible, not silent. |
-| Codebook strength (open, D25) | A setting from 0 to 1 · always full | Decide after testing a blend | It may trade some voice likeness for steadier high notes. Off alone adds clicks and buzz. |
+| Skip silence in the attention memory (open, D39) | A setting · leave it as the trainer has it | Decide in Phase 5, on real conversations | After a long pause, speech sounds match a little less well. Skipping the silence fixed that in our test. |
 
 ## Phase 6: Make it fast enough
 
@@ -342,7 +342,7 @@ We build the folder you copy by USB, plus a sample app that uses it. Then we pro
 
 ## Risks
 
-Eight risks are worth watching. Each has a backup plan.
+Seven risks are worth watching. Each has a backup plan.
 
 | Risk | What could happen | Backup plan |
 | --- | --- | --- |
@@ -352,7 +352,6 @@ Eight risks are worth watching. Each has a backup plan.
 | ONNX export trouble | Causal attention or a sound-processing step won't export cleanly. | Rewrite that step with an explicit cache, or write it directly in NumPy. |
 | Python speed | Python's per-call overhead makes 10 ms chunks too slow. | Fewer, bigger ONNX calls. If still slow, 20 ms blocks at the cost of 10 ms more delay. |
 | Precision across engines | ONNX Runtime and PyTorch never match exactly. | Compare with agreed tolerances, never exact equality. Log the tolerances in DECISIONS.md. |
-| High notes drop out | Singing is the main use, but converted notes cut in and out. With the base voices this starts at 277 Hz for one speaker and 831 Hz for another. It comes from the model, not our code. | Put high singing in the voice model's training audio (D21). Test the trained voice on the sung scale, then on real singing. |
 | A real person's voice | A voice model of a real person gets shared by accident. | Keep voice models out of the repo and out of any shared folder. |
 
 ## Glossary
