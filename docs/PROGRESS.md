@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phase 0 is done. Phase 1, steps 1 to 3 are built and their tests pass. Step 4, the convert script and test clips, is next.
+Phase 0 is done. Phase 1, steps 1 to 4 are built and their tests pass. Step 5, the listening check and phase review, is next.
 
 ## Outline
 
@@ -15,6 +15,7 @@ Phase 0 is done. Phase 1, steps 1 to 3 are built and their tests pass. Step 4, t
 - **Phase 1, step 1 notes:** loading the real weights.
 - **Phase 1, step 2 notes:** the noise generator.
 - **Phase 1, step 3 notes:** our copies of the two random functions.
+- **Phase 1, step 4 notes:** the golden reference, its script, and the test clips.
 
 ## Phase 0 steps
 
@@ -61,8 +62,8 @@ Phase 0 is done. Phase 1, steps 1 to 3 are built and their tests pass. Step 4, t
 | --- | --- | --- |
 | 1 | Load the real weights | Done, understanding checked |
 | 2 | Noise-by-position generator | Done, understanding checked |
-| 3 | Our copies of the two random functions | Built, tests pass |
-| 4 | Convert script and test clips | Not started |
+| 3 | Our copies of the two random functions | Done, understanding checked |
+| 4 | Convert script and test clips | Built, tests pass |
 | 5 | Listening check and phase review | Not started |
 
 ## Phase 1, step 1 notes
@@ -89,5 +90,16 @@ Phase 0 is done. Phase 1, steps 1 to 3 are built and their tests pass. Step 4, t
 - **Tested:** given the same random values, both copies match the trainer exactly, with no tolerance.
 - **Found:** the trainer's `overlap_add` does not repeat exactly. CPU threads add the pulses in a varying order, which moves results by about 3e-8.
 - **Cure:** `torch.use_deterministic_algorithms(True)` fixes the order. The tests turn it on. The functions do not.
-- **For step 4:** decide where the golden reference turns that setting on. "Identical output" depends on it.
-- **Not tested yet:** the copies are not connected to the whole model.
+- **Settled in step 4:** `convert()` always turns that setting on, plus two more (D17).
+- **Connected in step 4:** `convert()` runs the whole model with these copies.
+
+## Phase 1, step 4 notes
+
+- **Built:** `convert()` in `reference/beatrice_ref/convert.py`, the script `tools/convert.py`, and `tools/make_fixtures.py`.
+- **Built:** three test clips and their golden outputs in `tests/fixtures/`. Each golden output has a JSON record of the seed, PyTorch version, and CPU.
+- **Tested:** a whole conversion matches the untouched trainer exactly, given the same random values.
+- **Tested:** the model hears all 22 notes of the sung scale, from 110 Hz to 880 Hz, and the vibrato.
+- **Found:** output also depended on which kind of CPU core the program started on. `convert()` now turns oneDNN off (D17).
+- **Found:** samples left over at the end changed the last 35 ms of output. `convert()` now cuts them off first.
+- **For Phase 2:** choose what fills the start of the stream. The facts are in D20.
+- **Open:** the test clips are Japanese speech and generated tones. No real singing has been tested.

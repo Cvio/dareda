@@ -2,14 +2,11 @@
 
 import gzip
 import hashlib
-from pathlib import Path
 from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.converter import load_converter
-
-PRETRAINED = Path(__file__).resolve().parent.parent / "models" / "pretrained"
+from beatrice_ref.converter import PRETRAINED_FOLDER as PRETRAINED
 
 pytestmark = pytest.mark.skipif(
     not PRETRAINED.is_dir(),
@@ -35,11 +32,6 @@ def test_pretrained_files_match_published_sha256(name: str) -> None:
     with open(PRETRAINED / name, "rb") as file:
         actual = hashlib.file_digest(file, "sha256").hexdigest()
     assert actual == PUBLISHED_SHA256[name]
-
-
-@pytest.fixture(scope="module")
-def converter() -> Any:
-    return load_converter(PRETRAINED)
 
 
 def test_converter_loads_every_pretrained_weight(converter: Any) -> None:

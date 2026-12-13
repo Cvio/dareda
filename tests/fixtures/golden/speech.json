@@ -1,0 +1,9 @@
+{
+  "input": "speech.wav",
+  "input_sha256": "69585aab1f79a930b59405faf9fbfb6ef8d8b4fda594073d119c656fe87771cd",
+  "seed": 0,
+  "speaker": 0,
+  "torch": "2.8.0+cpu",
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+  "cpu_instructions": "AVX2"
+}

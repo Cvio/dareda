@@ -3,3 +3,5 @@
 
 # Fixtures are binary. Never convert or diff them as text.
 /tests/fixtures/** binary
+# Except their JSON records, which people read.
+/tests/fixtures/**/*.json text diff eol=lf

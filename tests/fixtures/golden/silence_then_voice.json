@@ -1,0 +1,9 @@
+{
+  "input": "silence_then_voice.wav",
+  "input_sha256": "5a61ae8b5c4e64d22925e1e92cb5371cb5081752b1d1a250d0e745891d7a01d6",
+  "seed": 0,
+  "speaker": 0,
+  "torch": "2.8.0+cpu",
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+  "cpu_instructions": "AVX2"
+}

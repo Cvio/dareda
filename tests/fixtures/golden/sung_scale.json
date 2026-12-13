@@ -1,0 +1,9 @@
+{
+  "input": "sung_scale.wav",
+  "input_sha256": "3bc99930c7d1ec23fe788d283c3e69f87b9f69e75482e97050371587c754e16f",
+  "seed": 0,
+  "speaker": 0,
+  "torch": "2.8.0+cpu",
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+  "cpu_instructions": "AVX2"
+}

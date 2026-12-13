@@ -141,3 +141,58 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Decision:** add it in Phase 2, with its own tests. The Phase 1 copies are float32, like the trainer.
 - **Why:** Phase 1 then proves one thing: only the source of randomness changed.
 - **Known gap:** given float64, the trainer's `overlap_add` crashes and its `generate_noise` silently returns float32.
+
+## D17: Repeatable mode
+
+- **Date:** 2026-12-12
+- **Decision:** `convert()` always turns on PyTorch's deterministic setting, uses one CPU thread, and turns oneDNN off. It puts the caller's own settings back afterwards, even after a crash. *oneDNN* is a math library inside PyTorch, which calls it `mkldnn`.
+
+| Setting | Without it, the output moves by up to | Because |
+| --- | --- | --- |
+| Deterministic setting | 3e-8 | Threads add numbers in a varying order. |
+| One thread | 5e-7 | The thread count changes how work is split. |
+| oneDNN off | 7e-7 | oneDNN adapts to the kind of CPU core the program starts on. This laptop has two kinds. |
+
+- **Scope:** this is only for the golden reference. The shipped engine uses ONNX Runtime and may round differently by core, which the float32 tolerance allows for.
+- **Limit:** "identical" is a promise for one machine. Another CPU or PyTorch version may round differently, so every golden output has a JSON record of both.
+
+## D18: Test clips
+
+- **Date:** 2026-12-12
+- **Decision:** three clips in `tests/fixtures/clips/`.
+    - `speech.wav`: Common Voice clip `ja_38833628`, from the trainer's test folder. CC0.
+    - `sung_scale.wav`: made by a script. 22 notes from 110 Hz to 880 Hz, then one 440 Hz note with vibrato.
+    - `silence_then_voice.wav`: one second of silence, then the speech clip.
+- **Why:** singing is the point of this project. Silence then voice tests the start of the stream.
+- **Later:** Ash may add real recordings. They stay out of Git, and their tests skip when the file is missing.
+
+## D19: Golden output files
+
+- **Date:** 2026-12-12
+- **Decision:** golden outputs are float32 `.npy` files (NumPy's own array format), in `tests/fixtures/golden/`.
+- **Why:** float WAV files hold a timestamp, so every regeneration would look like a change in Git. `.npy` files don't.
+- **Listening:** `tools/convert.py` writes a normal WAV file.
+
+## D20: Shortest clip, and the start of the stream
+
+- **Date:** 2026-12-12
+- **Decision:** `convert()` needs at least 800 samples: 5 frames, or 50 ms. It raises a clear error below that. A leftover shorter than one frame is cut off before conversion.
+
+### What crashes, by clip length
+
+| Frames | Cause |
+| --- | --- |
+| 0 | The phone extractor's filters are longer than the clip. |
+| 1 | The pitch features need the change between two frames. |
+| 2 | The energy track moves 1 frame later. Its empty first frame is filled by mirroring later frames, and there are too few. |
+| 3 or 4 | The pitch track moves 2 frames later, with the same mirror fill. |
+| 5 or more | Works. |
+
+### What Phase 2 must plan for
+
+- **The cause for 2 to 4 frames is the start-of-audio padding.** Mirroring copies later frames to the start.
+- **Pitch:** output frame 0 uses pitch frame 2, and output frame 1 uses pitch frame 1. After the start, output frame F uses pitch frame F - 2.
+- **Energy:** output frame 0 uses energy frame 1. After the start, output frame F uses energy frame F - 1.
+- **So** a stream that copies this exactly needs pitch 4 frames (40 ms) earlier at the start than it does later on. The engine's delay must stay fixed (D12), so that would add 40 ms to the whole stream.
+- **The other way** is to fill the start with something else. Then the first frames differ from this reference, and the Phase 2 tests must allow for that.
+- **Small chunks are fine in principle.** Streaming keeps its past frames, so a chunk may be shorter than 5 frames. Only the very start needs a rule.
