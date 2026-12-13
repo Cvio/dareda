@@ -215,6 +215,7 @@ We build the Python engine that ships. The neural network parts run in ONNX Runt
 | Split between ONNX and NumPy | Everything in ONNX · neural parts in ONNX, sound processing in NumPy · everything in NumPy | Neural parts in ONNX, sound processing in NumPy | The neural parts are where the heavy math is. The sound-processing steps are simple loops that don't export well. |
 | Attention in ONNX | Export as-is · rewrite with an explicit cache | Rewrite with an explicit cache | Standard attention export can't stream. An explicit *cache* (stored past keys and values) makes the state visible and testable. |
 | Speed tricks | Now · later | Later (Phase 6) | Correct first, then fast. Speed tricks make code harder to check. |
+| Flipped codebook picks (open, D33) | Allow a flip where the gap is smaller than the rounding error · never allow one | Decide after measuring ONNX Runtime | The codebook picks the 4 nearest entries, and ONNX Runtime rounds differently. |
 | Run-time dependencies | Case by case | NumPy and ONNX Runtime only | Every dependency must install offline from the wheelhouse. |
 
 ## Phase 5: Build the doorway for host apps

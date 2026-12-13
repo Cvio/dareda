@@ -8,7 +8,7 @@ import torch
 from beatrice_ref.convert import convert
 from beatrice_ref.converter import PRETRAINED_FOLDER, load_converter
 from beatrice_ref.files import read_clip
-from matching import largest_errors, real_stacks
+from matching import codebook_margins, largest_errors, real_stacks
 
 CLIPS_FOLDER = Path(__file__).resolve().parent / "fixtures" / "clips"
 
@@ -59,4 +59,13 @@ def pytest_terminal_summary(terminalreporter: Any) -> None:
         terminalreporter.line(
             f"{match.part:<32} {match.dtype:<8} {match.error:8.1e} "
             f"{match.limit:8.1e} {match.snr:4.0f} dB"
+        )
+    if not codebook_margins:
+        return
+    terminalreporter.section("codebook: smallest gap, 4th to 5th nearest")
+    terminalreporter.line(f"{'clip':<32} {'type':<8} {'gap':>8} {'used':>7}")
+    for margin in codebook_margins:
+        terminalreporter.line(
+            f"{margin.clip:<32} {margin.dtype:<8} {margin.smallest_gap:8.1e} "
+            f"{margin.used:7.2%}"
         )

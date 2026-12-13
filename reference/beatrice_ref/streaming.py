@@ -17,6 +17,12 @@ from beatrice_ref.upstream import load_trainer
 # How far back the phone extractor's attention looks: 8 seconds (decision D30).
 HISTORY_FRAMES = 800
 
+FRAME_SAMPLES = 160  # Input samples in one 10 ms frame, at 16 kHz.
+
+# Silent samples to put before the audio, so chunks end where frames become ready
+# (decision D32).
+GRID_SHIFT = 120
+
 
 class ConvState(NamedTuple):
     """What a causal convolution remembers between chunks."""
@@ -308,3 +314,103 @@ class StreamingStack:
         x, block_states = self.blocks.step(x, state.blocks)
         x = self.stack.final_layer_norm(x.transpose(1, 2)).transpose(1, 2)
         return x, StackState(embed=embed_state, blocks=block_states)
+
+
+class StreamingFrontEnd:
+    """The phone extractor's first part, streaming: 160 samples in, 1 frame out.
+
+    Each frame needs 240 samples: 40 before it, its own 160, and 40 after it. So a
+    frame is ready 40 samples after it ends.
+
+    Waiting for the whole next frame would waste 120 samples. Instead, the caller
+    puts `GRID_SHIFT` silent samples before the audio. Then each chunk ends exactly
+    where a frame becomes ready. The first output is that silence, so it is warm-up.
+
+    lookahead: 1 frame, because of that warm-up.
+    lookahead_samples: the future audio a frame really needs.
+    """
+
+    # The state is the newest 80 samples: 40 before the next frame, and its first 40.
+    PAST_SAMPLES = 80
+
+    def __init__(self, feature_extractor: Any) -> None:
+        self.feature_extractor = feature_extractor
+        self.lookahead = 1
+        self.lookahead_samples = FRAME_SAMPLES - GRID_SHIFT
+
+    def initial_state(self, batch_size: int) -> torch.Tensor:
+        """Return the state for a new stream: [batch, 1, samples] of silence."""
+        weight = next(self.feature_extractor.parameters())
+        return weight.new_zeros(batch_size, 1, self.PAST_SAMPLES)
+
+    def step(
+        self, chunk: torch.Tensor, state: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Turn [batch, 1, samples] into [batch, channels, frames].
+
+        The number of samples must be a multiple of 160.
+        """
+        if chunk.size(2) % FRAME_SAMPLES != 0:
+            raise ValueError(f"need whole frames of 160 samples, got {chunk.size(2)}")
+        samples = torch.cat([state, chunk], dim=2)
+        # Same order as FeatureExtractor.forward(), trainer lines 837 to 842. Its
+        # padding of 40 samples on each side is left out, because we have real ones.
+        x = samples
+        front_end = self.feature_extractor
+        for conv in (
+            front_end.conv0,
+            front_end.conv1,
+            front_end.conv2,
+            front_end.conv3,
+            front_end.conv4,
+            front_end.conv5,
+        ):
+            x = torch.nn.functional.gelu(conv(x), approximate="tanh")
+        return x, samples[:, :, -self.PAST_SAMPLES :]
+
+
+class PhoneState(NamedTuple):
+    """What the phone extractor remembers between chunks."""
+
+    samples: torch.Tensor  # [batch, 1, 80], the newest input samples.
+    backbone: StackState
+
+
+class StreamingPhoneExtractor:
+    """A streaming `PhoneExtractor`: 160 samples in, 1 frame of phone features out.
+
+    The caller puts `GRID_SHIFT` silent samples before the audio.
+
+    The codebook is attached to the trainer's `head`, so it runs here too once the
+    converter's target speaker is set. It looks at one frame at a time, so it needs
+    no state.
+
+    lookahead, lookahead_samples: as in `StreamingFrontEnd`.
+    """
+
+    def __init__(
+        self, phone_extractor: Any, history_frames: int = HISTORY_FRAMES
+    ) -> None:
+        self.phone_extractor = phone_extractor
+        self.front_end = StreamingFrontEnd(phone_extractor.feature_extractor)
+        self.backbone = StreamingStack(phone_extractor.backbone, history_frames)
+        self.lookahead = self.front_end.lookahead + self.backbone.lookahead
+        self.lookahead_samples = self.front_end.lookahead_samples
+
+    def initial_state(self, batch_size: int) -> PhoneState:
+        """Return the state for a new stream."""
+        return PhoneState(
+            samples=self.front_end.initial_state(batch_size),
+            backbone=self.backbone.initial_state(batch_size, self.front_end.lookahead),
+        )
+
+    def step(
+        self, chunk: torch.Tensor, state: PhoneState
+    ) -> tuple[torch.Tensor, PhoneState]:
+        """Turn [batch, 1, samples] into [batch, channels, frames]."""
+        # Same order as PhoneExtractor.forward(), trainer lines 915 to 923.
+        x, samples = self.front_end.step(chunk, state.samples)
+        x = self.phone_extractor.feature_projection(x)
+        x, backbone = self.backbone.step(x, state.backbone)
+        x = self.phone_extractor.head(torch.nn.functional.gelu(x, approximate="tanh"))
+        return x, PhoneState(samples=samples, backbone=backbone)

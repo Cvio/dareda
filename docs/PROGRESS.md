@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 3 are built: all six of the model's ConvNeXt stacks, with attention, work in small chunks.
+Phases 0 and 1 are done. Phase 2, steps 1 to 4 are built: the whole phone extractor streams, from audio samples to phone features.
 
 ## Outline
 
@@ -19,9 +19,11 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 3 are built: all six of the model's
 - **Phase 1, step 5 notes:** the listening check.
 - **Phase 2 steps:** what is done and what is left.
 - **Phase 2 headroom:** the largest streaming error of each part.
+- **Codebook margins:** how close the codebook came to a different pick.
 - **Phase 2, step 1 notes:** causal convolutions.
 - **Phase 2, step 2 notes:** ConvNeXt blocks and stacks.
 - **Phase 2, step 3 notes:** attention.
+- **Phase 2, step 4 notes:** the phone extractor.
 
 ## Phase 0 steps
 
@@ -127,8 +129,8 @@ This list may change as we learn more.
 | --- | --- | --- |
 | 1 | Causal convolutions, alone and in a row | Done, understanding checked |
 | 2 | ConvNeXt blocks and the four stacks without attention | Done, understanding checked |
-| 3 | Attention, and the last two stacks | Built, tests pass |
-| 4 | Phone extractor | Not started |
+| 3 | Attention, and the last two stacks | Done, understanding checked |
+| 4 | Phone extractor | Built, tests pass |
 | 5 | Pitch estimator | Not started |
 | 6 | Feature alignment | Not started |
 | 7 | Vocoder | Not started |
@@ -152,8 +154,24 @@ The largest difference seen between streaming and offline. The limits are in D26
 | Phone extractor stack (real) | 2.2e-15 | 5.4e-6 | 1.2e-4 | 116 dB |
 | Phone extractor stack, full 8 s history (real) | 2.0e-15 | 1.4e-6 | 1.2e-4 | 127 dB |
 | Vocoder prenet stack (real) | 5.0e-14 | 2.6e-5 | 7.6e-4 | 119 dB |
+| Phone extractor, samples in (real) | 3.1e-16 | 6.0e-7 | 1.9e-5 | 116 dB |
+| Phone extractor, first 5 frames (real) | 1.3e-16 | 8.2e-8 | 9.6e-6 | 123 dB |
+| Phone extractor, after the codebook (real) | 0 | 0 | 3.7e-5 | Identical |
 
 Each row compares with its own limit, because the loudest value differs. Rows marked "real" use the real weights and inputs from real conversions. The others use random weights.
+
+## Codebook margins
+
+The codebook averages the 4 entries nearest to each frame. If rounding closes the gap between the 4th and 5th nearest, a pick flips. These are for speaker 0 with the full 8 s history.
+
+| Clip | Smallest gap | Largest share of a frame's gap that float32 rounding used up |
+| --- | --- | --- |
+| Speech | 2.5e-6 | 2.4% |
+| Sung scale | 2.1e-5 | 0.3% |
+| Silence, then voice | 2.4e-5 | 2.0% |
+
+- **What Phase 4 has to beat:** a pick flips at 100%. So ONNX Runtime's rounding can be about 40 times larger than streaming's before a flip on these clips.
+- **Open question for Phase 4:** D33.
 
 ## Phase 2, step 1 notes
 
@@ -178,5 +196,12 @@ Each row compares with its own limit, because the loudest value differs. Rows ma
 - **Delays:** the phone extractor's stack is 0 frames late. The prenet's stack is 2 frames late.
 - **Found:** history strongly affects drop-outs on high notes (D30).
 - **Tightest so far:** the phone extractor's stack, at about 5% of its float32 limit.
-- **Waiting for Ash:** listening results for files 10 to 12.
+- **Confirmed by listening:** 8 s sounds the same as unlimited (D30).
 - **For Phase 4:** a plain softmax over nothing gives NaN. Our attention lets every frame see itself, so that cannot happen.
+
+## Phase 2, step 4 notes
+
+- **Built:** `StreamingFrontEnd` and `StreamingPhoneExtractor` in `reference/beatrice_ref/streaming.py`.
+- **Tested:** all three clips match offline, from frame 0, at every chunk size. The codebook's picks never change.
+- **Delay:** exactly 40 samples after a frame ends. One sample more or less does not match (D32).
+- **Trap found:** the trainer keeps the phone extractor and pitch estimator in a plain dictionary. So `converter.to(float64)` skips them without a warning. A test must convert them itself, and check the type of the output.

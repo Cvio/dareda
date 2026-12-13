@@ -47,6 +47,18 @@ class Match(NamedTuple):
 largest_errors: list[Match] = []
 
 
+class CodebookMargin(NamedTuple):
+    """How close the codebook came to picking a different entry, on one clip."""
+
+    clip: str
+    dtype: str
+    smallest_gap: float  # Between the scores of the 4th and 5th nearest entries.
+    used: float  # The largest share of a frame's own gap that rounding used up.
+
+
+codebook_margins: list[CodebookMargin] = []
+
+
 def cut(frames: torch.Tensor, sizes: list[int]) -> Iterator[torch.Tensor]:
     """Cut [batch, channels, frames] into chunks, going around `sizes`."""
     start = count = 0

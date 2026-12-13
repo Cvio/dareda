@@ -351,7 +351,10 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **State:** finished keys and values, so each is computed once. A *key* is what a frame can be matched by. A *value* is what it contributes.
 - **Empty is not silent:** at the start of a stream, and for warm-up frames, there is nothing to look at. Attention skips those places.
 - **Cross-attention needs no state:** it only looks at the target voice's fixed table.
-- **Open:** Ash's listening results for the 4 s, 8 s, and unlimited files (`models/listening/10` to `12`). Ash chose 8 s unless listening says otherwise.
+- **Confirmed by listening** (2026-12-12, `models/listening/10` to `12`, speech and then the sung scale):
+  - **4 s:** about 16 or 17 notes play cleanly, then the high notes cut in and out. The final vibrato note is clear.
+  - **8 s:** only the 2 or 3 notes before the final note cut out. The final note is clear.
+  - **Unlimited:** the same as 8 s. So 8 s gets nearly all the benefit.
 - **Limit of this evidence:** one generated scale and one speaker.
 
 ## D31: Open item for Phase 5, warm start
@@ -361,3 +364,22 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **Why:** singing is the main use, and high notes drop out less when speech comes first (D30).
 - **Test it on real singing,** not only on the generated scale.
 - **To settle then:** whose speech to store, how many seconds, and what `reset()` does.
+
+## D32: The frame grid is shifted by 40 samples
+
+- **Date:** 2026-12-12
+- **Problem:** the phone extractor needs 40 samples (2.5 ms) after a frame ends. Waiting for the whole next frame would waste 120 samples.
+- **Decision:** 120 silent samples (`GRID_SHIFT`) go before the audio. Then each 160-sample chunk ends exactly where a frame becomes ready.
+- **Start of stream:** offline puts 40 silent samples before the audio. With the shift, frame 0 sees the same 40, so the first frames match exactly. The first output of a stream covers only that silence. It is warm-up, and is skipped.
+- **State:** the newest 80 samples. Each frame is recomputed from its 240 samples. Keeping leftovers for each layer would save only about 0.02 ms per frame.
+- **Delays are counted in samples:** `lookahead_samples` is 40. The host uses `engine.latency` to sync video, so the total must be exact.
+- **Worked out, not yet tested:** for any host chunk size, this part needs 200 samples (12.5 ms): 160 to collect a frame, plus 40. Without the shift it would be 320 (20 ms).
+- **To check in step 5:** a trainer comment says energy looks 12.5 ms ahead and the pitch features 22.5 ms. If so, the same shift serves them too.
+
+## D33: Codebook tests, and an open question for Phase 4
+
+- **Date:** 2026-12-12
+- **Decision:** test the phone features before the codebook, then the codebook's 4 picks for every frame, then the output after it.
+- **Why:** the codebook picks the 4 nearest of 512 entries. If the 4th and 5th nearly tie, rounding can flip the pick. One flip typically changes that frame by about 20%.
+- **Result:** no pick flipped. The output after the codebook is identical. The margins are in `PROGRESS.md`.
+- **Open for Phase 4:** ONNX Runtime rounds differently. If a rare flip happens only where the gap is smaller than the rounding error, do we allow it?
