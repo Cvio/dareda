@@ -196,3 +196,56 @@ This log records each project choice and why we made it. Read it before reopenin
 - **So** a stream that copies this exactly needs pitch 4 frames (40 ms) earlier at the start than it does later on. The engine's delay must stay fixed (D12), so that would add 40 ms to the whole stream.
 - **The other way** is to fill the start with something else. Then the first frames differ from this reference, and the Phase 2 tests must allow for that.
 - **Small chunks are fine in principle.** Streaming keeps its past frames, so a chunk may be shorter than 5 frames. Only the very start needs a rule.
+
+## D21: Listening check, and drop-outs on high notes
+
+- **Date:** 2026-12-12
+- **Listening result, from Ash:** converted speech sounds good for speakers 0 and 100. Each is a different female voice with the same words. The quiet start has no click.
+- **Problem, from Ash:** on the sung scale, notes cut in and out from about note 10 or 11.
+- **Decision:** keep speaker 0 for the tests (D11). They compare numbers between versions, so drop-outs don't matter there.
+- **Decision:** the training audio for Ash's own voice model should include high singing.
+
+### What we measured
+
+A drop-out here means the sound falls more than 6 dB below its loudest point inside one steady note. The input clip varies by less than 1 dB.
+
+| Speaker | First drop-out | Other notes with drop-outs | Steady again |
+| --- | --- | --- | --- |
+| 0 | Note 10, 277 Hz, 16 dB deep | 11, 12, 13, and 16 to 22 | 14 and 15 |
+| 100 | Note 11, 294 Hz, 8 dB deep and 10 ms long | 21 and 22 (831 and 880 Hz) | 12 to 20 |
+
+- **Not clipping:** the loudest peak is 0.50 for speaker 0 and 0.75 for speaker 100, out of 1.
+- **Not a pitch error:** the vocoder got the right pitch in every frame checked.
+- **Not flicker into noise:** the tone stays at least 18 dB above the noise.
+
+### The cause
+
+- The vocoder can sing high. Given a low "ah" and told to sing each note, it stays within 3 dB on all 22 notes.
+- The trouble starts with high-pitched audio going in. The biggest part is the *speaker codebook*: it replaces each speech sound with the average of the 4 closest sounds stored for the target voice.
+- With the codebook off, speaker 0 stays within 4 dB up to note 20. Notes 21 and 22 still vary by 8 and 16 dB.
+- The codebook is not the whole story. Other mixes of low and high features also caused drop-outs.
+
+### Why training audio should help
+
+- The trainer builds each codebook from that speaker's own training audio. High singing there puts high sung sounds in the codebook.
+- **Not tested:** we have no trained model yet. The phone extractor is frozen during training, so training cannot fix a weakness in that part.
+
+### Limits of this test
+
+- The scale is a generated "ah", not a person. Real speech raised in pitch did better: the share of loud moments with a drop of more than 10 dB went from about 1% to about 5%.
+
+## D22: Open item, pitch on speech
+
+- **Date:** 2026-12-12
+- **Open:** on the speech clip, 23% of the voiced frames are more than 50 cents from the input pitch. The typical difference is 12 cents.
+- **Guess, not checked:** these are frames where the voice starts or stops, where pitch is hard to measure.
+- **Does not block Phase 1.**
+
+## D23: Listening file names
+
+- **Date:** 2026-12-12
+- **Decision:** listening files live in `models/listening/`, which Git ignores. They are numbered in review order:
+    - `01_speech_original`, `02_speech_converted`, `03_speech_speaker100`
+    - `04_sung_scale_original`, `05_sung_scale_converted`, `06_sung_scale_speaker100`
+    - `07_silence_then_voice_original`, `08_silence_then_voice_converted`
+- **Also there:** `09_sung_scale_codebook_off`, a one-time comparison for D21.

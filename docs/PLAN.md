@@ -338,7 +338,7 @@ We build the folder you copy by USB, plus a sample app that uses it. Then we pro
 
 ## Risks
 
-Seven risks are worth watching. Each has a backup plan.
+Eight risks are worth watching. Each has a backup plan.
 
 | Risk | What could happen | Backup plan |
 | --- | --- | --- |
@@ -348,6 +348,7 @@ Seven risks are worth watching. Each has a backup plan.
 | ONNX export trouble | Causal attention or a sound-processing step won't export cleanly. | Rewrite that step with an explicit cache, or write it directly in NumPy. |
 | Python speed | Python's per-call overhead makes 10 ms chunks too slow. | Fewer, bigger ONNX calls. If still slow, 20 ms blocks at the cost of 10 ms more delay. |
 | Precision across engines | ONNX Runtime and PyTorch never match exactly. | Compare with agreed tolerances, never exact equality. Log the tolerances in DECISIONS.md. |
+| High notes drop out | Singing is the main use, but converted notes cut in and out. With the base voices this starts at 277 Hz for one speaker and 831 Hz for another. It comes from the model, not our code. | Put high singing in the voice model's training audio (D21). Test the trained voice on the sung scale, then on real singing. |
 | A real person's voice | A voice model of a real person gets shared by accident. | Keep voice models out of the repo and out of any shared folder. |
 
 ## Glossary
