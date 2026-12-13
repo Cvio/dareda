@@ -316,3 +316,11 @@ A drop-out here means the sound falls more than 6 dB below its loudest point ins
 - **Warm-up must be silenced:** a layer's warm-up frames are not silent, but the offline code has silence there. Without a fix, the next layers remember them. In our test this was wrong by about 7% of the peak for the first 0.64 s. So each layer is told how many warm-up frames will reach it, and remembers them as silence.
 - **Side-by-side parts are different:** the phone extractor and pitch estimator run side by side, not in a row. There the total is the longest delay, and the faster part must wait. The alignment step must handle that.
 - **For `engine.latency`:** the total also includes delays shorter than one frame, and the sample-rate converter. It needs its own exact test on the finished engine.
+
+## D29: Streaming blocks and how real parts are tested
+
+- **Date:** 2026-12-12
+- **Decision:** streaming blocks and stacks have their own `step()`, which calls the trainer's own layers. A comment names the trainer lines it follows.
+- **Decision:** real parts are tested on inputs recorded from `convert()` at test time, for the sung scale and the speech clip. Nothing large goes into Git. These tests skip without the model files.
+- **Windows:** each recording is cut into windows that run side by side as a batch. Together they cover every frame. Each window is 60 frames longer than the part's memory.
+- **One thread:** these tests use one CPU thread. With 14 threads, one-frame chunks in float64 were up to 8 times slower.

@@ -2,7 +2,7 @@
 
 import math
 from collections.abc import Iterator
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 import torch
@@ -15,6 +15,16 @@ CHUNK_SIZES = {
     "7": [7],
     "random": np.random.default_rng(0).integers(1, 20, size=100).tolist(),
 }
+
+
+def attention_free_stacks(converter: Any) -> dict[str, Any]:
+    """Return the real model's four stacks that have no attention, by name."""
+    return {
+        "pitch estimator": converter.frozen_modules["pitch_estimator"].backbone,
+        "vocoder pulse shapes": converter.vocoder.ir_generator,
+        "vocoder noise levels": converter.vocoder.aperiodicity_generator,
+        "vocoder post-filter": converter.vocoder.post_filter_generator,
+    }
 
 
 class Match(NamedTuple):

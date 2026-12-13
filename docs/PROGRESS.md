@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, step 1 is built: one convolution, and several in a row, work in small chunks.
+Phases 0 and 1 are done. Phase 2, steps 1 and 2 are built: convolutions, ConvNeXt blocks, and the four stacks without attention work in small chunks.
 
 ## Outline
 
@@ -20,6 +20,7 @@ Phases 0 and 1 are done. Phase 2, step 1 is built: one convolution, and several 
 - **Phase 2 steps:** what is done and what is left.
 - **Phase 2 headroom:** the largest streaming error of each part.
 - **Phase 2, step 1 notes:** causal convolutions.
+- **Phase 2, step 2 notes:** ConvNeXt blocks and stacks.
 
 ## Phase 0 steps
 
@@ -123,8 +124,8 @@ This list may change as we learn more.
 
 | Step | Goal | Status |
 | --- | --- | --- |
-| 1 | Causal convolutions, alone and in a row | Built, tests pass |
-| 2 | ConvNeXt block | Not started |
+| 1 | Causal convolutions, alone and in a row | Done, understanding checked |
+| 2 | ConvNeXt blocks and the four stacks without attention | Built, tests pass |
 | 3 | Attention | Not started |
 | 4 | Phone extractor | Not started |
 | 5 | Pitch estimator | Not started |
@@ -141,8 +142,13 @@ The largest difference seen between streaming and offline. The limits are in D26
 | One convolution | 2.4e-15 | 2.4e-6 | 3.4e-4 | 129 dB |
 | 3 convolutions in a row | 6.7e-16 | 4.8e-7 | 7.1e-5 | 127 dB |
 | 6 convolutions in a row | 1.7e-16 | 1.0e-7 | 2.8e-5 | 134 dB |
+| One ConvNeXt block | 1.3e-15 | 9.5e-7 | 5.1e-4 | 144 dB |
+| Pitch estimator stack (real) | 2.2e-14 | 1.4e-5 | 5.4e-4 | 117 dB |
+| Vocoder pulse shapes stack (real) | 7.1e-14 | 4.6e-5 | 1.5e-2 | 135 dB |
+| Vocoder noise levels stack (real) | 3.4e-13 | 9.2e-5 | 2.0e-2 | 132 dB |
+| Vocoder post-filter stack (real) | 3.6e-14 | 1.5e-5 | 5.1e-3 | 137 dB |
 
-Each row compares with its own limit, because the loudest value differs. These layers have random weights. Later rows will use the real model.
+Each row compares with its own limit, because the loudest value differs. Rows marked "real" use the real weights and inputs from real conversions. The others use random weights.
 
 ## Phase 2, step 1 notes
 
@@ -150,3 +156,11 @@ Each row compares with its own limit, because the loudest value differs. These l
 - **Built:** the matching check in `tests/matching.py`, which also prints the largest errors.
 - **Confirmed:** the history and lookahead formula in `CLAUDE.md`, for every causal convolution shape in the model.
 - **Found:** a layer's warm-up frames pollute the memory of the layers after it. They are now silenced (D28).
+
+## Phase 2, step 2 notes
+
+- **Built:** `StreamingBlock` and `StreamingStack` in `reference/beatrice_ref/streaming.py`. Blocks with attention are refused for now.
+- **Tested:** the four real stacks without attention match offline, on both clips, at every chunk size. The pitch estimator's stack is 1 frame late. The vocoder's three are 0 frames late.
+- **Memory:** a block's only state is its convolution's state.
+- **Tightest so far:** the pitch estimator's stack, at about 3% of its float32 limit. It has the most blocks in a row.
+- **Slower tests:** these add about 75 seconds to the full run.

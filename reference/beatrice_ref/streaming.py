@@ -96,3 +96,83 @@ class StreamingChain:
             chunk, new_state = layer.step(chunk, layer_state)
             new_states.append(new_state)
         return chunk, tuple(new_states)
+
+
+class StreamingBlock:
+    """A streaming `ConvNeXtBlock`, for blocks without attention.
+
+    Only its convolution looks at other frames, so that is its only state.
+    """
+
+    def __init__(self, block: Any) -> None:
+        if block.use_mha:
+            raise NotImplementedError("blocks with attention cannot stream yet")
+        self.block = block
+        self.conv = StreamingConv(block.dwconv)
+        self.lookahead = self.conv.lookahead
+
+    def initial_state(self, batch_size: int, warm_up: int = 0) -> ConvState:
+        return self.conv.initial_state(batch_size, warm_up)
+
+    def step(
+        self, chunk: torch.Tensor, state: ConvState
+    ) -> tuple[torch.Tensor, ConvState]:
+        """Run [batch, channels, frames] through the block."""
+        block = self.block
+        # Same order as ConvNeXtBlock.forward(), trainer lines 629 to 643.
+        x = chunk
+        if block.enable_scaling:
+            x = x * block.pre_scale
+        x, new_state = self.conv.step(x, state)
+        x = x.transpose(1, 2)
+        x = block.norm(x)
+        x = block.pwconv1(x)
+        x = torch.nn.functional.gelu(x, approximate="tanh")
+        x = block.pwconv2(x)
+        if not block.use_weight_standardization:
+            x = x * block.gamma
+        if block.enable_scaling:
+            x = x * (block.post_scale * block.post_scale_weight)
+        x = x.transpose(1, 2)
+        # The convolution has no lookahead, so `x` and `chunk` hold the same frames.
+        return x + chunk, new_state
+
+
+class StackState(NamedTuple):
+    """What a ConvNeXt stack remembers between chunks."""
+
+    embed: ConvState  # For the convolution at the input.
+    blocks: tuple[ConvState, ...]  # One for each block, in order.
+
+
+class StreamingStack:
+    """A streaming `ConvNeXtStack`, for stacks without attention.
+
+    lookahead: the total of the input convolution and every block.
+    """
+
+    def __init__(self, stack: Any) -> None:
+        self.stack = stack
+        self.embed = StreamingConv(stack.embed)
+        self.blocks = StreamingChain([StreamingBlock(b) for b in stack.convnext])
+        self.lookahead = self.embed.lookahead + self.blocks.lookahead
+
+    def initial_state(self, batch_size: int, warm_up: int = 0) -> StackState:
+        """Return the state for a new stream. `warm_up` is the lookahead before it."""
+        return StackState(
+            embed=self.embed.initial_state(batch_size, warm_up),
+            blocks=self.blocks.initial_state(
+                batch_size, warm_up + self.embed.lookahead
+            ),
+        )
+
+    def step(
+        self, chunk: torch.Tensor, state: StackState
+    ) -> tuple[torch.Tensor, StackState]:
+        """Run [batch, channels, frames] through the stack."""
+        # Same order as ConvNeXtStack.forward(), trainer lines 761 to 777.
+        x, embed_state = self.embed.step(chunk, state.embed)
+        x = self.stack.norm(x.transpose(1, 2)).transpose(1, 2)
+        x, block_states = self.blocks.step(x, state.blocks)
+        x = self.stack.final_layer_norm(x.transpose(1, 2)).transpose(1, 2)
+        return x, StackState(embed=embed_state, blocks=block_states)
