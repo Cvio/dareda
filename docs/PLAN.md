@@ -124,6 +124,7 @@ We teach each part of the model to work on small chunks of audio while rememberi
 - **State for each part.** *State* is the small memory a part keeps between chunks: its last few inputs, a running phase, recent attention history, or the unfinished tail of its output.
 - **Built bottom up.** In order: causal convolution, then ConvNeXt block, attention, phone extractor, pitch estimator, feature alignment, and last the vocoder.
 - **Then the whole chain.** Chunks go in, chunks come out.
+- **Last, a live listening demo (step 9, D42).** `tools/live_demo.py` sends the microphone through the streaming reference to the speakers. It is dev-only and never ships. We report whether it keeps up in real time, and if not, how far behind it falls.
 - **Why Python first:** each answer can be checked against the offline code right away, before we port anything.
 
 Terms:

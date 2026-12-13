@@ -85,6 +85,12 @@ def pitch_numbers(hertz: torch.Tensor) -> torch.Tensor:
     return (96 * torch.log2(hertz / 55)).round()
 
 
+def hertz_from_table(numbers: torch.Tensor) -> torch.Tensor:
+    """Work out each pitch on its own in float64, then round it once."""
+    exact = [55 * 2 ** (number / 96) for number in numbers.flatten().tolist()]
+    return torch.tensor(exact, dtype=torch.float32).view(numbers.shape)
+
+
 def check_join(
     converter: Any,
     dtype: torch.dtype,
@@ -115,8 +121,8 @@ def check_join(
         done = SILENT_START_FRAMES + count - layer.pitch_lookahead
         ours, theirs = pitch[row, :done], offline.pitch[row, :done]
         assert torch.equal(pitch_numbers(ours), pitch_numbers(theirs)), CLIPS[row]
-        # A few values in Hz round differently when they are computed together.
-        assert_matches("pitch in Hz", ours, theirs)
+        # The trainer's own Hz can differ in the last digit (decision D43).
+        assert torch.equal(ours, hertz_from_table(pitch_numbers(theirs))), CLIPS[row]
 
 
 @pytest.mark.slow
@@ -153,6 +159,32 @@ def test_joined_features_match_offline_on_whole_clips(
 def random_audio(frames: int) -> torch.Tensor:
     random = torch.Generator().manual_seed(1)
     return torch.randn(1, 1, frames * FRAME, generator=random) / 5
+
+
+@torch.no_grad()
+@pytest.mark.parametrize("pitch_shift", [0.0, 12.0, -12.0, 0.3])
+def test_chunk_size_never_changes_the_pitch_in_hz(
+    pitch_shift: float, converter: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    estimator = converter.frozen_modules["pitch_estimator"]
+    original_pick = estimator.sample_pitch
+    picked = iter(())
+
+    def pick_every_pitch(
+        scores: torch.Tensor, return_features: bool
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        # Go through all 447 pitches in order, however the frames are grouped.
+        _, features = original_pick(scores, return_features=return_features)
+        numbers = [next(picked) % 447 + 1 for _ in range(scores.size(2))]
+        return torch.tensor([numbers]), features
+
+    monkeypatch.setattr(estimator, "sample_pitch", pick_every_pitch)
+    audio = random_audio(460)
+    for chunks in ("1", "7", "random"):
+        picked = iter(range(10_000))
+        hertz = stream(make_join(converter, (0, pitch_shift, 0.0)), audio, chunks).pitch
+        numbers = torch.arange(hertz.size(1)) % 447 + 1 + round(pitch_shift * 8)
+        assert torch.equal(hertz[0], hertz_from_table(numbers.clamp(1, 447))), chunks
 
 
 @torch.no_grad()

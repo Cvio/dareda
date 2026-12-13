@@ -13,6 +13,7 @@ from typing import Any, NamedTuple
 import torch
 
 from beatrice_ref.convert import check_formant_shift
+from beatrice_ref.pitch import PITCH_TABLE
 from beatrice_ref.streaming import (
     FRAME_SAMPLES,
     HISTORY_FRAMES,
@@ -22,8 +23,6 @@ from beatrice_ref.streaming import (
     StreamingPhoneExtractor,
     StreamingPitchEstimator,
 )
-
-LOWEST_PITCH = 55.0  # What pitch number 0 stands for, in Hz.
 
 
 class JoinedFeatures(NamedTuple):
@@ -108,7 +107,7 @@ class StreamingJoin:
         joined_pitch_features[:, :, [1, 2]] = pitch_features[:, :, [5, 4]]
 
         features = self._join(phone, energy, joined_pitch, joined_pitch_features)
-        return JoinedFeatures(features, self._to_hz(pitch)), state
+        return JoinedFeatures(features, PITCH_TABLE[pitch]), state
 
     def step(
         self, chunk: torch.Tensor, state: JoinState
@@ -116,7 +115,7 @@ class StreamingJoin:
         """Turn [batch, 1, samples] into joined features."""
         phone, energy, pitch, pitch_features, state = self._hear(chunk, state)
         features = self._join(phone, energy, pitch, pitch_features)
-        return JoinedFeatures(features, self._to_hz(pitch)), state
+        return JoinedFeatures(features, PITCH_TABLE[pitch]), state
 
     def _hear(
         self, chunk: torch.Tensor, state: JoinState
@@ -157,7 +156,3 @@ class StreamingJoin:
             + self.voice
         )
         return torch.nn.functional.silu(joined)
-
-    def _to_hz(self, pitch: torch.Tensor) -> torch.Tensor:
-        steps_per_octave = self.estimator.pitch_bins_per_octave
-        return LOWEST_PITCH * 2.0 ** (pitch.float() / steps_per_octave)

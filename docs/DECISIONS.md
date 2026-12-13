@@ -91,7 +91,7 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Decision:** `load_converter()` sets the dropout in the trainer's `CrossAttention` to 0. *Dropout* is a training trick that randomly switches off some values.
 - **Why:** the trainer leaves it on even in eval mode, so the same input gives a different output each time. No test could match that.
 - **Effect:** our golden reference differs slightly from the trainer's own test conversions. No trainer file is edited.
-- **See also:** D34, our other deliberate change to the trainer's behavior.
+- **See also:** D34 and D43, our other deliberate changes to the trainer's behavior.
 
 ## D11: Test speaker
 
@@ -331,7 +331,7 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **What the check did:** it stopped the program when rounding made a value lower than -0.001. The next line already sets all negative values to 0.
 - **Why it's out:** it crashes on very loud audio. A 100 Hz tone at 4 times full scale passes, and at 8 times it crashes. Live audio must not stop.
 - **Same results otherwise:** tests show the copy equals the trainer to the last bit, on all clips and at every loudness the trainer survives.
-- **The other deliberate change** to the trainer's behavior is D10, the dropout.
+- **The other deliberate changes** to the trainer's behavior are D10 (dropout) and D43 (the pitch table).
 
 ## D35: Open item for Phase 5, report input that is far too loud
 
@@ -456,7 +456,52 @@ Two of its three voice heights were made by a tool.
 - **The strength of each phone frame is evened out before joining.** The trainer does this, and our notes had missed it. Loudness then reaches the vocoder only through the energy.
 - **The vocoder's pitch in Hz is not moved by 2 frames,** unlike the pitch inside the joined features. The vocoder's first stage is 2 frames late, so the two meet there.
 - **Pitch in Hz is compared with the float32 tolerance,** because 8 of the 447 possible values round by one last digit, depending on how many are computed together. The pitch numbers behind them must be identical.
-- **For step 7:** the vocoder adds up the pitch over time, so watch whether that last digit moves a pitch mark.
+- **Replaced by D43:** the last digit added up in the vocoder over time. Streaming now uses a table, so the Hz must be identical too.
+
+## D42: A live listening demo at the end of Phase 2
+
+- **Date:** 2026-12-13
+- **Decision, by Ash:** right after step 8, add `tools/live_demo.py`. It streams the microphone through the streaming reference to the speakers, for listening only.
+- **It never ships.** It uses PyTorch, so it stays in `tools/`. The sample app that ships is still `examples/dareda_demo.py` (Phase 7).
+- **It must report speed:** whether it keeps up in real time, and if not, how far behind it falls.
+- **No speed promise:** the reference is written to be correct, not fast. Speed is Phase 6's job, on the real engine.
+- **To ask in step 9:** it needs a package for the microphone and speakers, such as `sounddevice`. That would be a dev-only dependency.
+- **Show the microphone level.** Ash's first recording peaked at only -48 dB, and it converted to rumble. His second peaked at -27 dB, and it converted well.
+
+## D43: Deliberate change, a fixed table of pitches
+
+- **Date:** 2026-12-13
+- **Decision, by Ash:** streaming takes each pitch in Hz from a fixed table of the model's 447 pitches (`PITCH_TABLE` in `reference/beatrice_ref/pitch.py`).
+- **What the trainer does:** it works out the Hz again for every frame. The last digit then depends on how many frames are computed together.
+- **Why that matters:** the vocoder adds the pitch up over time, so a tiny difference is never forgotten. On the 9-second clip it used 47% of the float32 limit. A longer stream could fail.
+- **Offline:** `convert()` uses the table only with `silent_start=True`. Its default stays the trainer's, so the golden files did not change.
+- **Tested:** all 447 pitches are identical at every chunk size, with pitch shifts of 0, +12, -12, and 0.3 semitones. A 69-second stream matches as well in its last third as in its first.
+- **Proof that it was needed:** without the table, that same stream misses the float32 limit by about 52 times.
+- **Our other deliberate changes** to the trainer's behavior are D10 and D34.
+
+## D44: One output sample is held back
+
+- **Date:** 2026-12-13
+- **Decision, by Ash:** the vocoder holds back 1 output sample (0.04 ms).
+- **Why:** a pitch mark is where the pitch cycle wraps. If it falls on the last sample of a frame, only the next frame's pitch shows it. Waiting a whole frame would cost 10 ms. Guessing would not always match the trainer.
+- **The vocoder's delay is exactly 601 output samples:** 480 for its first stage, 120 for its final filter, and 1 held back. That is 25.04 ms. It never changes.
+- **`engine.latency` must count all of it.** A test checks the delay to the sample. It shows that 1 sample is needed, and that 1 is enough.
+- **For step 8:** add the 2.5 ms of the features before it, and check the total.
+
+## D45: The final filter is tested in float64
+
+- **Date:** 2026-12-13
+- **Decision, by Ash:** the trainer turns its signals into float32 before its final filter. The float64 test lifts that, in the test only. No trainer file is edited.
+- **Why:** in float32, rounding could hide a small logic mistake. Now the 1e-9 limit covers the whole vocoder.
+
+## D46: Open item, a slight robotic tone
+
+- **Date:** 2026-12-13
+- **Low priority.**
+- **Heard by Ash** on his own voice, in files 16, 17, 19, and 20. All four are good, understandable speech in a different voice, with a slight robotic tone.
+- **It comes from the model, not from our streaming code.** Those files came from the offline reference, which matches the trainer. The one difference in sound is D10, the dropout we turn off.
+- **Recording level:** 24 dB louder made no noticeable difference on the second recording.
+- **To do when Ash has a trained voice model:** listen again. If it is easy, compare by ear with the official Beatrice VST on the same recording.
 
 ## Notes for a possible future singing project
 

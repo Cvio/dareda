@@ -6,6 +6,7 @@ from typing import Any
 import numpy as np
 import pytest
 import torch
+from beatrice_ref import vocoder
 from beatrice_ref.convert import convert, limited_history
 from beatrice_ref.files import read_clip
 from beatrice_ref.upstream import load_trainer
@@ -224,7 +225,37 @@ def test_silent_start_is_the_same_as_60_ms_of_silence_cut_off_again(
     with_silence = np.concatenate([np.zeros(960, dtype=np.float32), audio])
     expected = convert(converter, with_silence, seed=0)[1440:]
     actual = convert(converter, audio, seed=0, silent_start=True)
-    np.testing.assert_array_equal(actual, expected)
+    # Not identical, because only the silent start uses the pitch table (D43).
+    np.testing.assert_allclose(actual, expected, atol=1e-4 * np.abs(expected).max())
+
+
+@pytest.mark.parametrize("pitch_shift", [0.0, 12.0, -12.0])
+def test_silent_start_takes_the_pitch_from_the_table(
+    converter: Any, pitch_shift: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    used = []
+    original = vocoder.overlap_add
+
+    def spy(*inputs: Any) -> torch.Tensor:
+        used.append(inputs[3][0, ::240].double().numpy().copy())
+        return original(*inputs)
+
+    monkeypatch.setattr(vocoder, "overlap_add", spy)
+    audio = read_clip(CLIPS_FOLDER / "low_speech.wav")[: 16000 * 4]
+    for silent_start in (False, True):
+        convert(
+            converter, audio, 0, pitch_shift=pitch_shift, silent_start=silent_start
+        )
+    from_trainer, from_table = used
+
+    def nearest_exact(hertz: np.ndarray) -> np.ndarray:
+        numbers = np.round(96 * np.log2(hertz / 55))
+        return (55 * 2 ** (numbers / 96)).astype(np.float32)
+
+    assert len(set(from_table)) > 20
+    np.testing.assert_array_equal(from_table, nearest_exact(from_table))
+    # Without the silent start, the trainer's own rounding stays, golden files too.
+    assert (from_trainer != nearest_exact(from_trainer)).any()
 
 
 def test_silent_start_does_not_delay_the_output(converter: Any) -> None:

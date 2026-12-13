@@ -9,6 +9,7 @@ import torch
 from dareda.noise import excitation, starting_phase
 
 from beatrice_ref import vocoder
+from beatrice_ref.pitch import nearest_in_table
 from beatrice_ref.streaming import FRAME_SAMPLES, SILENT_START_FRAMES
 from beatrice_ref.upstream import load_trainer
 
@@ -40,7 +41,8 @@ def convert(
     formant_shift: from -2 to +2 semitones, in steps of 0.5. Higher sounds like a
         smaller person.
     silent_start: convert as if 60 ms of silence came first, as in streaming. The
-        output for that silence is cut off again, so nothing moves in time.
+        output for that silence is cut off again, so nothing moves in time. It also
+        takes each pitch in Hz from the same table as streaming (decision D43).
     Returns 240 float32 samples for each whole 160-sample input frame.
     """
     shortest = FRAME_SAMPLES if silent_start else SHORTEST_CLIP
@@ -57,7 +59,7 @@ def convert(
     with (
         torch.inference_mode(),
         _repeatable_math(),
-        _noise_by_position(seed),
+        _noise_by_position(seed, pitch_from_table=silent_start),
         limited_history(phone_extractor.backbone, history_frames),
     ):
         output = converter(
@@ -136,7 +138,7 @@ def _repeatable_math() -> Iterator[None]:
 
 
 @contextmanager
-def _noise_by_position(seed: int) -> Iterator[None]:
+def _noise_by_position(seed: int, pitch_from_table: bool) -> Iterator[None]:
     """Make the trainer's vocoder use our two functions, with our noise."""
     trainer = load_trainer()
     original_functions = trainer.overlap_add, trainer.generate_noise
@@ -150,6 +152,8 @@ def _noise_by_position(seed: int) -> Iterator[None]:
         delay: int,
         sr: float,
     ) -> torch.Tensor:
+        if pitch_from_table:
+            pitch = nearest_in_table(pitch)
         initial_phase = torch.tensor([starting_phase(seed)])
         return vocoder.overlap_add(
             ir_amp, ir_phase, window, pitch, initial_phase, hop_length, delay, sr

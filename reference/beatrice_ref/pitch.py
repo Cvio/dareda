@@ -1,4 +1,4 @@
-"""The trainer's pitch feature code, ready for streaming.
+"""The trainer's pitch feature code, ready for streaming, and the table of pitches.
 
 Adapted from `extract_pitch_features` in `beatrice_trainer/__main__.py`, trainer
 lines 1161 to 1240 (MIT, see LICENSE-beatrice-trainer). The math is unchanged.
@@ -19,6 +19,25 @@ WINDOW = 560  # Each frame is measured over 35 ms: 200 samples + 160 + 200.
 LONGEST_PERIOD = 256  # The longest repeat it looks for: 16 ms, or 62.5 Hz.
 COMPARED = WINDOW - LONGEST_PERIOD  # Samples compared to find a repeat: 19 ms.
 BINS = 64  # How many frequencies are kept: up to about 1.8 kHz.
+
+LOWEST_PITCH = 55.0  # What pitch number 0 stands for, in Hz.
+PITCHES_PER_OCTAVE = 96
+
+# What each pitch number stands for, in Hz. The model uses numbers 1 to 447.
+#
+# The trainer works these out again for every frame. The last digit then depends on
+# how many frames are computed together. The vocoder adds the pitch up over time, so
+# even that tiny difference would grow without end (decision D43).
+PITCH_TABLE = torch.tensor(
+    [LOWEST_PITCH * 2 ** (number / PITCHES_PER_OCTAVE) for number in range(448)],
+    dtype=torch.float32,
+)
+
+
+def nearest_in_table(hertz: torch.Tensor) -> torch.Tensor:
+    """Swap each pitch for its table value, which fixes the last digit."""
+    number = (PITCHES_PER_OCTAVE * torch.log2(hertz / LOWEST_PITCH)).round().long()
+    return PITCH_TABLE[number]
 
 
 def extract_pitch_features(

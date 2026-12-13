@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 6 are built: everything up to the vocoder streams, from audio samples.
+Phases 0 and 1 are done. Phase 2, steps 1 to 7 are built: every part of the model now streams.
 
 ## Outline
 
@@ -27,6 +27,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 6 are built: everything up to the v
 - **Phase 2, step 4 notes:** the phone extractor.
 - **Phase 2, step 5 notes:** the pitch estimator.
 - **Phase 2, step 6 notes:** joining the features.
+- **Phase 2, step 7 notes:** the vocoder.
 
 ## Phase 0 steps
 
@@ -134,9 +135,10 @@ This list may change as we learn more.
 | 3 | Attention, and the last two stacks | Done, understanding checked |
 | 4 | Phone extractor | Done, understanding checked |
 | 5 | Pitch estimator | Done, understanding checked |
-| 6 | Feature alignment | Built, tests pass |
-| 7 | Vocoder | Not started |
-| 8 | The whole chain, and phase review | Not started |
+| 6 | Feature alignment | Done, understanding checked |
+| 7 | Vocoder | Built, tests pass |
+| 8 | The whole chain | Not started |
+| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Not started |
 
 ## Goal correction
 
@@ -173,7 +175,10 @@ The largest difference seen between streaming and offline. The limits are in D26
 | Pitch output features (real) | Float32 only | 2.7e-6 | 3.6e-5 | 105 dB |
 | Joined features, samples in (real) | 1.1e-14 | 6.7e-6 | 1.4e-3 | 141 dB |
 | Joined features, first 10 frames (real) | 3.6e-15 | 4.3e-6 | 5.2e-4 | 135 dB |
-| Vocoder pitch in Hz (real) | Float32 only | 7.6e-6 | 1.4e-2 | 161 dB |
+| Vocoder pitch in Hz (real) | Float32 only | 0 | Must be identical (D43) | Identical |
+| Vocoder, features in (real) | 3.2e-15 | 4.0e-6 | 4.2e-5 | 116 dB |
+| Vocoder, first 10 frames (real) | 2.0e-15 | 5.1e-8 | 2.4e-7 | 97 dB |
+| Whole chain, 69 s of speech (real) | Float32 only so far | 4.4e-6 | 5.6e-5 | 115 dB |
 
 Each row compares with its own limit, because the loudest value differs. Rows marked "real" use the real weights and inputs from real conversions. The others use random weights.
 
@@ -266,3 +271,15 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **No added delay:** the features are ready 40 samples after a frame ends, the same as the phone extractor alone (D40).
 - **Float64:** the trainer's pitch pick works in float64 when PyTorch's default type is float64. The tests set it. This closes the note from step 5.
 - **Test length:** most of these tests use the first 3 seconds of each clip. One test for each number type uses whole clips.
+
+## Phase 2, step 7 notes
+
+- **Built:** `StreamingVocoder` in `reference/beatrice_ref/streaming_vocoder.py`. Joined features go in, and 24 kHz audio comes out.
+- **Tested against the trainer's own vocoder,** at every chunk size, in float64 and float32. The float64 test covers the final filter too (D45).
+- **What it remembers:** the pitch cycle, the newest pulse shape and filter, and the unfinished ends of the pulses, the noise, and the filtered sound.
+- **Delay:** exactly 601 output samples (D44).
+- **No drift:** on 69 seconds of speech, from samples to samples, the largest error was 3.2e-6 in the first third and 3.5e-6 in the last (-12 semitones: 4.0e-6 and 4.4e-6). The pitch table made this possible (D43).
+- **Bug found by the long stream:** at a low pitch, a 10 ms chunk can hold no pitch mark, and PyTorch's FFT crashes on nothing. Fixed, with its own small test. The five-clip batch had hidden it, because one clip always had a mark.
+- **Lesson:** a batch can hide what one stream does. Test one stream alone, in the smallest chunks.
+- **For Phase 4:** check that the engine also handles a chunk without marks.
+- **Heard by Ash:** his own voice converts well, with a slight robotic tone (D46).

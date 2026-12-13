@@ -48,16 +48,14 @@ def overlap_add(
 
     # A pitch mark is where the phase wraps, so the next value is lower.
     voice, sample = torch.nonzero(phase[:, :-1] > phase[:, 1:], as_tuple=True)
-    # How far past `sample` the wrap happened, as a fraction of one sample.
-    before_wrap = 1.0 - phase[voice, sample]
-    fraction = before_wrap / (before_wrap + phase[voice, sample + 1])
-
-    # Build one pulse per pitch mark, moved later by that fraction of a sample.
     frame = sample // hop_length
-    frequency = torch.arange(bins, dtype=torch.float32)
-    shift = frequency[None, :] * (-math.tau / ir_length) * fraction[:, None]
-    spectrum = torch.polar(ir_amp[voice, :, frame], ir_phase[voice, :, frame] + shift)
-    pulses = torch.fft.irfft(spectrum, n=ir_length, dim=1) * window
+    pulses = make_pulses(
+        ir_amp[voice, :, frame],
+        ir_phase[voice, :, frame],
+        window,
+        phase[voice, sample],
+        phase[voice, sample + 1],
+    )
 
     # Add every pulse into the output, starting at its pitch mark.
     output = torch.zeros(batch_size, frames * hop_length + ir_length)
@@ -65,6 +63,37 @@ def overlap_add(
     voices = voice[:, None].expand(-1, ir_length)
     output.index_put_((voices.ravel(), positions.ravel()), pulses.ravel(), accumulate=True)
     return output[:, delay : delay - ir_length]
+
+
+def make_pulses(
+    amp: torch.Tensor,
+    phase: torch.Tensor,
+    window: torch.Tensor,
+    cycle_before: torch.Tensor,
+    cycle_after: torch.Tensor,
+) -> torch.Tensor:
+    """Build one pulse for each pitch mark.
+
+    amp, phase: [marks, ir_length / 2 + 1], each pulse as a spectrum.
+    window: [ir_length].
+    cycle_before, cycle_after: [marks], the place in the pitch cycle at the last
+        sample before the wrap, and at the first sample after it.
+    Returns [marks, ir_length].
+    """
+    bins = amp.size(1)
+    ir_length = (bins - 1) * 2
+    # A short chunk of a low voice can have no mark, and the FFT crashes on nothing.
+    if len(amp) == 0:
+        return amp.new_zeros(0, ir_length)
+
+    # How far past the sample before it the wrap happened, in samples from 0 to 1.
+    before_wrap = 1.0 - cycle_before
+    fraction = before_wrap / (before_wrap + cycle_after)
+
+    # Move each pulse later by that fraction of a sample.
+    frequency = torch.arange(bins, dtype=torch.float32)
+    shift = frequency[None, :] * (-math.tau / ir_length) * fraction[:, None]
+    return torch.fft.irfft(torch.polar(amp, phase + shift), n=ir_length, dim=1) * window
 
 
 def generate_noise(
