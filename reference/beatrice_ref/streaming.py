@@ -14,6 +14,9 @@ import torch
 
 from beatrice_ref.upstream import load_trainer
 
+# How far back the phone extractor's attention looks: 8 seconds (decision D30).
+HISTORY_FRAMES = 800
+
 
 class ConvState(NamedTuple):
     """What a causal convolution remembers between chunks."""
@@ -98,32 +101,152 @@ class StreamingChain:
         return chunk, tuple(new_states)
 
 
-class StreamingBlock:
-    """A streaming `ConvNeXtBlock`, for blocks without attention.
+class AttentionState(NamedTuple):
+    """What self-attention remembers between chunks.
 
-    Only its convolution looks at other frames, so that is its only state.
+    keys, values: [batch, heads, past frames, channels per head], the newest frames.
     """
 
-    def __init__(self, block: Any) -> None:
-        if block.use_mha:
-            raise NotImplementedError("blocks with attention cannot stream yet")
+    keys: torch.Tensor  # What each past frame can be matched by.
+    values: torch.Tensor  # What each past frame contributes.
+    next_frame: int  # The number of the next input frame. Below 0 is warm-up.
+
+
+class StreamingAttention:
+    """The phone extractor's self-attention, streaming.
+
+    A frame looks at itself and at every 4th frame before it. The trainer does this
+    by sorting frames into 4 groups. It comes to the same thing, because there is no
+    position information: only the distance between two frames decides.
+
+    history_frames: how many of the newest frames it may look at. Must be a multiple
+        of 4. The current frame counts as one of them.
+    """
+
+    GROUPS = 4
+
+    def __init__(self, attention: Any, history_frames: int) -> None:
+        if history_frames <= 0 or history_frames % self.GROUPS != 0:
+            raise ValueError(
+                f"history must be a positive multiple of 4, got {history_frames}"
+            )
+        self.attention = attention
+        self.heads = attention.num_heads
+        self.head_channels = attention.head_dim
+        self.lookahead = 0
+        # The oldest frame it can reach, counted back from the current one.
+        self.past_frames = history_frames - self.GROUPS
+        self.distances = torch.arange(self.past_frames, -1, -self.GROUPS)
+
+    def initial_state(self, batch_size: int, warm_up: int = 0) -> AttentionState:
+        """Return the state for a new stream. `warm_up` is the lookahead before it."""
+        shape = (batch_size, self.heads, self.past_frames, self.head_channels)
+        empty = self.attention.in_proj_weight.new_zeros(shape)
+        return AttentionState(keys=empty, values=empty, next_frame=-warm_up)
+
+    def step(
+        self, chunk: torch.Tensor, state: AttentionState
+    ) -> tuple[torch.Tensor, AttentionState]:
+        """Attend for each frame of [batch, channels, frames]."""
+        attention = self.attention
+        batch_size, _, count = chunk.shape
+        projected = torch.nn.functional.linear(
+            chunk.transpose(1, 2), attention.in_proj_weight, attention.in_proj_bias
+        )
+        projected = projected.view(batch_size, count, 3, self.heads, self.head_channels)
+        # Three of [batch, heads, frames, channels per head].
+        queries, new_keys, new_values = projected.permute(2, 0, 3, 1, 4)
+        keys = torch.cat([state.keys, new_keys], dim=2)
+        values = torch.cat([state.values, new_values], dim=2)
+
+        # For each frame, the places in `keys` it looks at: [frames, looked at].
+        current = torch.arange(count)[:, None] + self.past_frames
+        places = current - self.distances
+        # Places before frame 0 hold nothing yet, so they are skipped, not treated as
+        # silence. Every frame may see itself. Otherwise a warm-up frame would see
+        # nothing, and a plain softmax over nothing gives NaN (not a number).
+        frame_numbers = places + state.next_frame - self.past_frames
+        visible = (frame_numbers >= 0) | (self.distances == 0)
+
+        # One small attention per frame: 1 query against the frames it looks at.
+        attended = torch.nn.functional.scaled_dot_product_attention(
+            queries[:, :, :, None],
+            keys[:, :, places],
+            values[:, :, places],
+            attn_mask=visible[:, None],
+        )
+        attended = attended[:, :, :, 0].permute(0, 2, 1, 3).flatten(2)
+        output = attention.out_proj(attended).transpose(1, 2)
+
+        new_state = AttentionState(
+            keys=keys[:, :, count:],
+            values=values[:, :, count:],
+            next_frame=state.next_frame + count,
+        )
+        return output, new_state
+
+
+class BlockState(NamedTuple):
+    """What a ConvNeXt block remembers between chunks."""
+
+    conv: ConvState
+    attention: AttentionState | None  # Only for blocks with self-attention.
+
+
+class StreamingBlock:
+    """A streaming `ConvNeXtBlock`, with or without attention.
+
+    history_frames: how far back self-attention looks.
+    voice: [1, entries, channels], the target voice's table for cross-attention. It
+        never changes during a stream, so cross-attention needs no state.
+    """
+
+    def __init__(
+        self, block: Any, history_frames: int, voice: torch.Tensor | None
+    ) -> None:
         self.block = block
         self.conv = StreamingConv(block.dwconv)
         self.lookahead = self.conv.lookahead
+        self.voice = voice
+        self.self_attention = None
+        if block.cross_attention and voice is None:
+            raise ValueError("a block with cross-attention needs a voice")
+        if block.use_mha and not block.cross_attention:
+            self.self_attention = StreamingAttention(block.mha, history_frames)
 
-    def initial_state(self, batch_size: int, warm_up: int = 0) -> ConvState:
-        return self.conv.initial_state(batch_size, warm_up)
+    def initial_state(self, batch_size: int, warm_up: int = 0) -> BlockState:
+        """Return the state for a new stream. `warm_up` is the lookahead before it."""
+        attention_state = None
+        if self.self_attention:
+            attention_state = self.self_attention.initial_state(batch_size, warm_up)
+        return BlockState(
+            conv=self.conv.initial_state(batch_size, warm_up),
+            attention=attention_state,
+        )
 
     def step(
-        self, chunk: torch.Tensor, state: ConvState
-    ) -> tuple[torch.Tensor, ConvState]:
+        self, chunk: torch.Tensor, state: BlockState
+    ) -> tuple[torch.Tensor, BlockState]:
         """Run [batch, channels, frames] through the block."""
         block = self.block
+        # Same order as ConvNeXtBlock.forward(), trainer lines 602 to 627.
+        attention_state = None
+        if block.use_mha:
+            x = block.attn_norm(chunk.transpose(1, 2))
+            if self.self_attention:
+                x, attention_state = self.self_attention.step(
+                    x.transpose(1, 2), state.attention
+                )
+            else:
+                voice = self.voice.expand(len(chunk), -1, -1)
+                x = block.mha(x, voice).transpose(1, 2)
+            chunk = x + chunk
+
         # Same order as ConvNeXtBlock.forward(), trainer lines 629 to 643.
         x = chunk
         if block.enable_scaling:
             x = x * block.pre_scale
-        x, new_state = self.conv.step(x, state)
+        x, conv_state = self.conv.step(x, state.conv)
         x = x.transpose(1, 2)
         x = block.norm(x)
         x = block.pwconv1(x)
@@ -135,26 +258,35 @@ class StreamingBlock:
             x = x * (block.post_scale * block.post_scale_weight)
         x = x.transpose(1, 2)
         # The convolution has no lookahead, so `x` and `chunk` hold the same frames.
-        return x + chunk, new_state
+        return x + chunk, BlockState(conv=conv_state, attention=attention_state)
 
 
 class StackState(NamedTuple):
     """What a ConvNeXt stack remembers between chunks."""
 
     embed: ConvState  # For the convolution at the input.
-    blocks: tuple[ConvState, ...]  # One for each block, in order.
+    blocks: tuple[BlockState, ...]  # One for each block, in order.
 
 
 class StreamingStack:
-    """A streaming `ConvNeXtStack`, for stacks without attention.
+    """A streaming `ConvNeXtStack`.
 
+    history_frames: how far back self-attention looks, if the stack has it.
+    voice: the target voice's table for cross-attention, if the stack has it.
     lookahead: the total of the input convolution and every block.
     """
 
-    def __init__(self, stack: Any) -> None:
+    def __init__(
+        self,
+        stack: Any,
+        history_frames: int = HISTORY_FRAMES,
+        voice: torch.Tensor | None = None,
+    ) -> None:
         self.stack = stack
         self.embed = StreamingConv(stack.embed)
-        self.blocks = StreamingChain([StreamingBlock(b) for b in stack.convnext])
+        self.blocks = StreamingChain(
+            [StreamingBlock(block, history_frames, voice) for block in stack.convnext]
+        )
         self.lookahead = self.embed.lookahead + self.blocks.lookahead
 
     def initial_state(self, batch_size: int, warm_up: int = 0) -> StackState:

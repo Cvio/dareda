@@ -8,7 +8,7 @@ import torch
 from beatrice_ref.convert import convert
 from beatrice_ref.converter import PRETRAINED_FOLDER, load_converter
 from beatrice_ref.files import read_clip
-from matching import attention_free_stacks, largest_errors
+from matching import largest_errors, real_stacks
 
 CLIPS_FOLDER = Path(__file__).resolve().parent / "fixtures" / "clips"
 
@@ -30,7 +30,7 @@ def recorded_inputs(converter: Any) -> dict[tuple[str, str], torch.Tensor]:
     recorded = {}
     for clip in ("sung_scale", "speech"):
         hooks = []
-        for name, stack in attention_free_stacks(converter).items():
+        for name, stack in real_stacks(converter).items():
 
             def record(_: Any, inputs: Any, key: tuple[str, str] = (name, clip)) -> None:
                 recorded[key] = inputs[0].clone()

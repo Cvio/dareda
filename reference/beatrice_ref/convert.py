@@ -18,13 +18,17 @@ FRAME_SAMPLES = 160  # Input samples in one 10 ms frame, at 16 kHz.
 SHORTEST_CLIP = 5 * FRAME_SAMPLES
 
 
-def convert(converter: Any, audio: np.ndarray, seed: int) -> np.ndarray:
+def convert(
+    converter: Any, audio: np.ndarray, seed: int, history_frames: int | None = None
+) -> np.ndarray:
     """Convert 16 kHz mono audio to 24 kHz mono audio, with speaker 0.
 
     converter: the model from `load_converter()`.
     audio: float32 samples, shape [samples]. A leftover shorter than one frame at
         the end is ignored.
     seed: picks the noise. The same audio and seed always give the same output.
+    history_frames: how far back the phone extractor's attention may look, as in
+        streaming. `None` means no limit, which is what the trainer does.
     Returns 240 float32 samples for each whole 160-sample input frame.
     """
     if len(audio) < SHORTEST_CLIP:
@@ -32,7 +36,13 @@ def convert(converter: Any, audio: np.ndarray, seed: int) -> np.ndarray:
     # Cut the leftover first. The model looks ahead, so it would hear those samples.
     audio = audio[: len(audio) // FRAME_SAMPLES * FRAME_SAMPLES]
 
-    with torch.inference_mode(), _repeatable_math(), _noise_by_position(seed):
+    phone_extractor = converter.frozen_modules["phone_extractor"]
+    with (
+        torch.inference_mode(),
+        _repeatable_math(),
+        _noise_by_position(seed),
+        limited_history(phone_extractor.backbone, history_frames),
+    ):
         output = converter(
             torch.from_numpy(audio)[None, None],
             target_speaker_id=torch.tensor([0]),
@@ -40,6 +50,37 @@ def convert(converter: Any, audio: np.ndarray, seed: int) -> np.ndarray:
             pitch_shift_semitone=torch.tensor([0.0]),
         )
     return output[0, 0].numpy()
+
+
+@contextmanager
+def limited_history(stack: Any, frames: int | None) -> Iterator[None]:
+    """Let a stack's self-attention see only the newest `frames` frames.
+
+    The current frame counts as one of them. Attention looks at every 4th frame, so
+    the limit must be a multiple of 4. `None` changes nothing.
+    """
+    if frames is None:
+        yield
+        return
+    if frames <= 0 or frames % 4 != 0:
+        raise ValueError(f"history must be a positive multiple of 4, got {frames}")
+
+    def hide_old_frames(_: Any, inputs: Any, options: dict[str, Any]) -> Any:
+        # In the mask, row = current frame, column = past frame, True = hidden.
+        mask = options["attn_mask"]
+        too_old = torch.ones_like(mask).tril(-(frames // 4))
+        # `is_causal` would let PyTorch ignore the mask and use its own.
+        return inputs, {**options, "attn_mask": mask | too_old, "is_causal": False}
+
+    hooks = [
+        block.mha.register_forward_pre_hook(hide_old_frames, with_kwargs=True)
+        for block in stack.convnext
+    ]
+    try:
+        yield
+    finally:
+        for hook in hooks:
+            hook.remove()
 
 
 @contextmanager

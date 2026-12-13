@@ -17,9 +17,11 @@ CHUNK_SIZES = {
 }
 
 
-def attention_free_stacks(converter: Any) -> dict[str, Any]:
-    """Return the real model's four stacks that have no attention, by name."""
+def real_stacks(converter: Any) -> dict[str, Any]:
+    """Return the real model's six ConvNeXt stacks, by name."""
     return {
+        "phone extractor": converter.frozen_modules["phone_extractor"].backbone,
+        "vocoder prenet": converter.vocoder.prenet,
         "pitch estimator": converter.frozen_modules["pitch_estimator"].backbone,
         "vocoder pulse shapes": converter.vocoder.ir_generator,
         "vocoder noise levels": converter.vocoder.aperiodicity_generator,

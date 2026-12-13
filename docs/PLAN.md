@@ -149,7 +149,7 @@ Terms:
 
 | Choice | Options | Recommendation | Why |
 | --- | --- | --- | --- |
-| Attention window | 1 s · 2 s · 4 s of history | Start at 4 s, then test shorter | The phone extractor's attention looks at all past audio. Streaming can't keep endless history. Training used 4 s clips, so the model never learned to use more. The offline reference gets the same limit, so tests stay fair. |
+| Attention window | 1 s · 2 s · 4 s · 8 s of history | Decided: 8 s (D30) | The phone extractor's attention looks at all past audio. Streaming can't keep endless history. Shorter limits gave more drop-outs on high notes. The offline reference can use the same limit, so tests stay fair. |
 | Start of stream | Copy the reflect padding · skip the first frames | Copy it | Keeps the tests strict from sample one. |
 | Internal block size | 10 ms · 40 ms | 10 ms | Lowest delay. The attention groups frames in fours, but we can track that without waiting for four frames. |
 | Exact tolerance numbers | Values above · stricter · looser | Values above, written into DECISIONS.md | A tolerance is a promise. It should be chosen once, on purpose, and never loosened just to pass a test. |
@@ -263,6 +263,7 @@ out = engine.process(chunk)   # float32 array in, same size out
 | Who converts the sample rate | The engine accepts 44.1 or 48 kHz and converts inside · the host must send 16 kHz | The engine converts inside | Host apps run at 48 kHz. Built-in conversion makes the engine one drop-in piece. It adds about 1 to 2 ms of delay. |
 | Sample format | float32 mono NumPy array · 16-bit integers · stereo | float32 mono | Matches what the model uses. The host can mix to mono first. |
 | Output size | Same count as input · whatever is ready | Same count as input | Simpler for host apps. It matches audio plug-in rules. |
+| Warm start (open, D31) | Preload the attention memory with stored speech · start empty | Decide after testing on real singing | High notes drop out less when speech comes first. |
 | Codebook strength (open, D25) | A setting from 0 to 1 · always full | Decide after testing a blend | It may trade some voice likeness for steadier high notes. Off alone adds clicks and buzz. |
 
 ## Phase 6: Make it fast enough

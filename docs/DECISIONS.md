@@ -234,6 +234,10 @@ A drop-out here means the sound falls more than 6 dB below its loudest point ins
 
 - The scale is a generated "ah", not a person. Real speech raised in pitch did better: the share of loud moments with a drop of more than 10 dB went from about 1% to about 5%.
 
+### Added later: history matters too
+
+The scale also drops out more because it starts with nothing before it. After 5.6 s of speech, speaker 0's drop-outs fall from 1385 ms to 250 ms. See D30 and D31.
+
 ## D22: Open item, pitch on speech
 
 - **Date:** 2026-12-12
@@ -324,3 +328,36 @@ A drop-out here means the sound falls more than 6 dB below its loudest point ins
 - **Decision:** real parts are tested on inputs recorded from `convert()` at test time, for the sung scale and the speech clip. Nothing large goes into Git. These tests skip without the model files.
 - **Windows:** each recording is cut into windows that run side by side as a batch. Together they cover every frame. Each window is 60 frames longer than the part's memory.
 - **One thread:** these tests use one CPU thread. With 14 threads, one-frame chunks in float64 were up to 8 times slower.
+
+## D30: Attention history
+
+- **Date:** 2026-12-12
+- **Decision:** the phone extractor's self-attention looks back 8 seconds (800 frames). It is a setting, `HISTORY_FRAMES`.
+- **Why a limit:** the trainer looks back without limit, and a stream never ends.
+- **Why not 4 s, as planned:** the plan used 4 s because the trainer trains on 4 s clips. The phone extractor was trained separately, so that number may not apply to it.
+
+Drop-outs on the sung scale with speaker 0: the total time a note is more than 6 dB below its loudest point.
+
+| History | Scale alone | Scale after 5.6 s of speech | Memory |
+| --- | --- | --- | --- |
+| 1 s | 2200 ms | 2645 ms | 2 MB |
+| 2 s | 2520 ms | 2830 ms | 4 MB |
+| 4 s | 1390 ms | 965 ms | 8 MB |
+| 8 s | 1385 ms | 430 ms | 16 MB |
+| 16 s | 1385 ms | 250 ms | 33 MB |
+| Unlimited | 1385 ms | 250 ms | Grows forever |
+
+- **Offline reference:** `convert()` has an optional `history_frames`. It is unlimited by default, so the golden files and the match with the untouched trainer stay as they are.
+- **State:** finished keys and values, so each is computed once. A *key* is what a frame can be matched by. A *value* is what it contributes.
+- **Empty is not silent:** at the start of a stream, and for warm-up frames, there is nothing to look at. Attention skips those places.
+- **Cross-attention needs no state:** it only looks at the target voice's fixed table.
+- **Open:** Ash's listening results for the 4 s, 8 s, and unlimited files (`models/listening/10` to `12`). Ash chose 8 s unless listening says otherwise.
+- **Limit of this evidence:** one generated scale and one speaker.
+
+## D31: Open item for Phase 5, warm start
+
+- **Date:** 2026-12-12
+- **Idea:** preload the attention memory with a few seconds of stored speech, so a song never starts cold.
+- **Why:** singing is the main use, and high notes drop out less when speech comes first (D30).
+- **Test it on real singing,** not only on the generated scale.
+- **To settle then:** whose speech to store, how many seconds, and what `reset()` does.

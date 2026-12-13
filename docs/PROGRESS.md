@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 and 2 are built: convolutions, ConvNeXt blocks, and the four stacks without attention work in small chunks.
+Phases 0 and 1 are done. Phase 2, steps 1 to 3 are built: all six of the model's ConvNeXt stacks, with attention, work in small chunks.
 
 ## Outline
 
@@ -21,6 +21,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 and 2 are built: convolutions, ConvNeX
 - **Phase 2 headroom:** the largest streaming error of each part.
 - **Phase 2, step 1 notes:** causal convolutions.
 - **Phase 2, step 2 notes:** ConvNeXt blocks and stacks.
+- **Phase 2, step 3 notes:** attention.
 
 ## Phase 0 steps
 
@@ -125,8 +126,8 @@ This list may change as we learn more.
 | Step | Goal | Status |
 | --- | --- | --- |
 | 1 | Causal convolutions, alone and in a row | Done, understanding checked |
-| 2 | ConvNeXt blocks and the four stacks without attention | Built, tests pass |
-| 3 | Attention | Not started |
+| 2 | ConvNeXt blocks and the four stacks without attention | Done, understanding checked |
+| 3 | Attention, and the last two stacks | Built, tests pass |
 | 4 | Phone extractor | Not started |
 | 5 | Pitch estimator | Not started |
 | 6 | Feature alignment | Not started |
@@ -147,6 +148,10 @@ The largest difference seen between streaming and offline. The limits are in D26
 | Vocoder pulse shapes stack (real) | 7.1e-14 | 4.6e-5 | 1.5e-2 | 135 dB |
 | Vocoder noise levels stack (real) | 3.4e-13 | 9.2e-5 | 2.0e-2 | 132 dB |
 | Vocoder post-filter stack (real) | 3.6e-14 | 1.5e-5 | 5.1e-3 | 137 dB |
+| Self-attention | 3.3e-16 | 1.8e-7 | 1.2e-4 | 137 dB |
+| Phone extractor stack (real) | 2.2e-15 | 5.4e-6 | 1.2e-4 | 116 dB |
+| Phone extractor stack, full 8 s history (real) | 2.0e-15 | 1.4e-6 | 1.2e-4 | 127 dB |
+| Vocoder prenet stack (real) | 5.0e-14 | 2.6e-5 | 7.6e-4 | 119 dB |
 
 Each row compares with its own limit, because the loudest value differs. Rows marked "real" use the real weights and inputs from real conversions. The others use random weights.
 
@@ -162,5 +167,16 @@ Each row compares with its own limit, because the loudest value differs. Rows ma
 - **Built:** `StreamingBlock` and `StreamingStack` in `reference/beatrice_ref/streaming.py`. Blocks with attention are refused for now.
 - **Tested:** the four real stacks without attention match offline, on both clips, at every chunk size. The pitch estimator's stack is 1 frame late. The vocoder's three are 0 frames late.
 - **Memory:** a block's only state is its convolution's state.
-- **Tightest so far:** the pitch estimator's stack, at about 3% of its float32 limit. It has the most blocks in a row.
+- **Tightest in this step:** the pitch estimator's stack, at about 3% of its float32 limit.
 - **Slower tests:** these add about 75 seconds to the full run.
+
+## Phase 2, step 3 notes
+
+- **Built:** `StreamingAttention`, and attention inside `StreamingBlock` and `StreamingStack`.
+- **Built:** `convert()` can limit its history, so streaming has a fair offline twin.
+- **Tested:** the phone extractor's 20 blocks and the vocoder prenet's 4 match offline, on both clips, at every chunk size. One test streams 13.7 s, past the full 8 s history.
+- **Delays:** the phone extractor's stack is 0 frames late. The prenet's stack is 2 frames late.
+- **Found:** history strongly affects drop-outs on high notes (D30).
+- **Tightest so far:** the phone extractor's stack, at about 5% of its float32 limit.
+- **Waiting for Ash:** listening results for files 10 to 12.
+- **For Phase 4:** a plain softmax over nothing gives NaN. Our attention lets every frame see itself, so that cannot happen.
