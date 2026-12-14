@@ -1,5 +1,7 @@
 # Progress
 
+> **History.** Paths and file names here are from the time of writing, and may have moved since.
+
 ## BLUF
 
 Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams, and a live demo runs it in real time. The phase review is with Ash.

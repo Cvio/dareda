@@ -3,18 +3,17 @@
 ## BLUF
 
 Dareda changes your voice into another voice while you talk. It runs on your own computer, with no internet.
-This page takes you from an empty Windows PC to passing tests and a working live demo.
+This page takes you from an empty Windows PC to a converted voice.
 
 ## Outline
 
 - **What Dareda is:** what it does, and what it doesn't.
 - **Status:** what works today.
-- **Setup:** seven steps, about 30 minutes. Most of it is waiting for downloads.
+- **Setup:** six steps, about 30 minutes. Most of it is waiting for downloads.
 - **Use it:** convert a file, or hear yourself live.
-- **Run the tests:** quick and full.
-- **Docs map:** which document to read first.
-- **Privacy and licenses:** what stays on your computer.
 - **If something goes wrong:** the common problems.
+- **Privacy and licenses:** what stays on your computer.
+- **More to read:** for developers.
 
 ## What Dareda is
 
@@ -22,15 +21,8 @@ The name is Japanese for "guess who?".
 
 - **A voice converter for conversation.** Your words stay the same, but the voice is someone else's. It is not a singing app.
 - **Offline and real time.** It works in small pieces of sound, so you hear the result a moment later.
-- **Built from Beatrice 2.** We call its code "the trainer".
-- **A Python package.** Other apps will import it. There is no window to click yet.
-
-The repo has two versions of the same model:
-
-| Version | Where | Job |
-| --- | --- | --- |
-| The reference | `reference/beatrice_ref/` | Slow, but proven to match the trainer. It uses PyTorch, a large library for neural networks. It never ships. |
-| The engine | `src/dareda/` | Small and fast. This is what ships. So far it holds only the noise generator. |
+- **A Python package for other apps.** There is no window to click yet.
+- **Built from Beatrice 2,** an open voice project. We call its code "the trainer".
 
 ## Status
 
@@ -48,7 +40,7 @@ Updated at the end of every phase. Last update: 2026-12-14.
 | 6 | Make it fast | Not started |
 | 7 | Pack it for offline use | Not started |
 
-**What works today:** the reference converts files and live speech. The shipped engine does not convert anything yet.
+**What works today:** a slow development version converts files and live speech. The fast engine that will ship does not convert anything yet.
 
 ## Setup
 
@@ -143,14 +135,6 @@ uv run pytest tests/test_upstream_copy.py tests/test_pretrained_models.py -m "no
 
 **It worked if** the last line says `passed`, and does not say `skipped`. If it says `skipped`, the model files are not in `models/pretrained/`. Go back to step 5.
 
-### Step 7: Run the quick tests
-
-```bash
-uv run pytest -m "not slow"
-```
-
-**It worked if** the last line says `passed`, with nothing `failed`. It takes about 3 minutes.
-
 That's it. You're ready.
 
 ## Use it
@@ -174,7 +158,7 @@ uv run python tools/live_demo.py --microphone headset --headphones headset
 Press Enter to start, and talk. Press Ctrl+C to stop.
 
 - **Name your headphones.** Without `--headphones`, it uses the Windows default, which may be your TV.
-- **You hear yourself about 160 ms late.** That is normal for the slow reference.
+- **You hear yourself about 160 ms late.** That is normal for now.
 - **Each run saves a summary** in `models/listening/`. It says if any sound came late or was dropped.
 - **Add `--record`** to also save your voice, what you heard, and the same speech converted offline.
 - **Add `--speaker 100`** for another voice. `--help` shows all settings.
@@ -195,42 +179,6 @@ No recording yet? Use a test clip:
 uv run python tools/convert.py tests/fixtures/clips/speech.wav converted.wav
 ```
 
-## Run the tests
-
-| When | Command | Time |
-| --- | --- | --- |
-| While you work | `uv run pytest -m "not slow"` | About 3 minutes |
-| Before a commit | `uv run python tools/run_tests.py commit` | About 16 minutes |
-| Before a push | `uv run python tools/run_tests.py push` | About 17 minutes |
-
-- **Why three Python versions?** The app that will use Dareda runs on Python 3.11, and we develop on 3.12. `tools/run_tests.py` tests 3.11, 3.12, and 3.13 side by side. uv downloads the missing ones by itself.
-- **The main idea of the tests:** live conversion in small pieces must give the same sound as converting the whole file at once.
-
-## Docs map
-
-Read the first three in this order. Look into the others when you need them.
-
-| Read | Document | What it tells you |
-| --- | --- | --- |
-| 1st | [docs/PLAN.md](docs/PLAN.md) | What we build in each phase, and why. It ends with a word list. |
-| 2nd | [docs/PROGRESS.md](docs/PROGRESS.md) | What is done, what we measured, and what is next. |
-| 3rd | [CLAUDE.md](CLAUDE.md) | The rules for working here, and facts about the trainer's code. It is written for the AI assistant, and is useful for people too. |
-| Look up | [docs/DECISIONS.md](docs/DECISIONS.md) | Every choice, with its reason. Check here before you change one. |
-| Look up | [docs/LICENSE_REVIEW.md](docs/LICENSE_REVIEW.md) | The list of licenses that Ash still has to check. |
-| Look up | [docs/NOISE_SPEC.md](docs/NOISE_SPEC.md) | How the noise generator works, exactly. |
-
-Three rules to know on your first day:
-
-- **Never edit `reference/upstream/`.** It is an untouched copy of the trainer.
-- **Never import PyTorch in `src/dareda/`.** A test checks this.
-- **Write the test first.** See it fail, then write the code.
-
-## Privacy and licenses
-
-- **Licenses:** see [docs/LICENSE_REVIEW.md](docs/LICENSE_REVIEW.md). Ask Ash before you share anything outside the team.
-- **Never commit or share a voice model of a real person,** or a recording of one. Keep them in `models/`, which Git ignores.
-- **Dareda never uses the internet while it runs.** Your voice stays on your computer. Only the setup downloads things.
-
 ## If something goes wrong
 
 | Problem | What to do |
@@ -243,3 +191,17 @@ Three rules to know on your first day:
 | The demo says several devices match | Use the number from `--list-devices` instead of the name. |
 | You hear an echo that gets louder | The sound comes out of speakers. Press Ctrl+C, and choose your headphones. |
 | You hear nothing | Look at the level in the demo. If it stays at -120 dB, it is the wrong microphone, or Windows blocks it: Settings, Privacy & security, Microphone. |
+
+## Privacy and licenses
+
+- **Your voice stays on your computer.** Dareda never uses the internet while it runs. Only the setup downloads things.
+- **Never share a voice model of a real person,** or a recording of one. Keep them in `models/`, which Git ignores.
+- **Licenses:** see [docs/LICENSE_REVIEW.md](docs/LICENSE_REVIEW.md). Ask Ash before you share anything outside the team.
+
+## More to read
+
+| Document | What it tells you |
+| --- | --- |
+| [docs/DEVELOPING.md](docs/DEVELOPING.md) | Start here to change the code: what each file does, and how to run the tests |
+| [docs/PLAN.md](docs/PLAN.md) | What we build next, and a word list |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Every choice in one line, and what is still open |

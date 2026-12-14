@@ -55,7 +55,7 @@ Every step follows this loop. Never skip a part.
 5. **Summarize.** Say what changed (files and behavior) and what Ash should now understand.
 6. **Check understanding.** Ask 1 or 2 short questions. For example, ask him to explain an idea back, or to predict what a test would do.
    Wait for his answer. If it's off, give one hint and ask again.
-7. **Record.** Update `docs/PROGRESS.md`. Log any decision in `docs/DECISIONS.md`.
+7. **Record.** Update `docs/history/PROGRESS.md`. Log any decision in `docs/DECISIONS.md`, with the details in `docs/history/DECISIONS_FULL.md`.
 
 One step at a time. Don't start the next step until Ash says go.
 
@@ -226,7 +226,7 @@ examples/                 dareda_demo.py sample host app (Phase 7)
 tests/                    pytest tests
 tests/fixtures/           small generated fixtures
 models/                   local model files (gitignored)
-docs/                     PLAN.md, PROGRESS.md, DECISIONS.md, LICENSE_REVIEW.md, NOISE_SPEC.md
+docs/                     DEVELOPING.md, PLAN.md, DECISIONS.md, LICENSE_REVIEW.md, NOISE_SPEC.md, and history/
 dist/                     release folder (gitignored)
 ```
 
