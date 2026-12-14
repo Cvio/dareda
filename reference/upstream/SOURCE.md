@@ -14,7 +14,7 @@ These files are an untouched copy of the Beatrice 2 trainer. Never edit them.
 - **Repo:** https://huggingface.co/fierce-cats/beatrice-trainer
 - **Commit:** `f34836de014b86956096878aecb8d3b17feaaa0b`
 - **Version:** 2.0.0-rc.0
-- **License:** MIT, in `LICENSE`
+- **License text:** `LICENSE`, as published
 - **Copied on:** 2026-12-12
 
 ## Hashes

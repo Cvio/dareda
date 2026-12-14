@@ -10,7 +10,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams
 - **Step 1 notes:** what we built and what is still open.
 - **Step 2 notes:** the trainer copy, and a correction to our notes.
 - **Step 3 notes:** PyTorch, the loader, and the smoke test.
-- **Step 4 notes:** the license table and its tests.
+- **Step 4 notes:** the license list and its tests.
 - **Phase 1 steps:** what is done and what is left.
 - **Phase 1, step 1 notes:** loading the real weights.
 - **Phase 1, step 2 notes:** the noise generator.
@@ -38,7 +38,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams
 | 1 | Project skeleton, Git rules, decision log | Done, understanding checked |
 | 2 | Pinned trainer copy and hash check | Done, understanding checked |
 | 3 | PyTorch on the dev machine, plus the smoke test | Done, understanding checked |
-| 4 | License check | Done, understanding checked |
+| 4 | License list | Done, understanding checked |
 
 ## Step 1 notes
 
@@ -63,12 +63,11 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams
 
 ## Step 4 notes
 
-- **Built:** `docs/LICENSES.md`, with separate verdicts for the team and for everyone else.
-- **Tested:** every package a `dareda` install brings has a row, and so does every pretrained file. Every row must have two valid verdicts.
+- **Built:** a license table. On 2026-12-14 it became `docs/LICENSE_REVIEW.md`, a to-check list without judgments (D9).
+- **Tested:** every package a `dareda` install brings has a row, and so does every pretrained file.
 - **Fixed:** a wrong comment in `upstream.py` about the name `__main__`.
-- **Open:** whether ReazonSpeech's terms reach the trained models. This blocks sharing outside the team only.
-- **Open:** Dareda has no license of its own yet.
-- **For Phase 4:** exported ONNX files need their own rows. Add them to the pretrained-file test, so the "same license, same verdicts" rule is enforced.
+- **Open:** Ash's review of the list.
+- **For Phase 4:** exported ONNX files need their own rows. Add them to the inventory test.
 
 ## Phase 1 steps
 

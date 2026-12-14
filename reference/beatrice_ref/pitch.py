@@ -1,7 +1,7 @@
 """The trainer's pitch feature code, ready for streaming, and the table of pitches.
 
 Adapted from `extract_pitch_features` in `beatrice_trainer/__main__.py`, trainer
-lines 1161 to 1240 (MIT, see LICENSE-beatrice-trainer). The math is unchanged.
+lines 1161 to 1240 (license text: LICENSE-beatrice-trainer). The math is unchanged.
 There are three differences:
 
 - The caller supplies the samples around each frame, instead of 200 silent samples

@@ -1,6 +1,6 @@
 """The trainer's two random vocoder functions, with the randomness passed in.
 
-Adapted from `beatrice_trainer/__main__.py` (MIT, see LICENSE-beatrice-trainer).
+Adapted from `beatrice_trainer/__main__.py` (license text: LICENSE-beatrice-trainer).
 The math is unchanged. The only difference is that the caller supplies the random
 values instead of PyTorch drawing them.
 

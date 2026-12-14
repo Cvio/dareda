@@ -2,7 +2,7 @@
 
 ## BLUF
 
-This repo builds **Dareda** (だーれだ, Japanese for "guess who?"), a small, offline, real-time voice-conversion engine built from the MIT-licensed Beatrice 2 trainer.
+This repo builds **Dareda** (だーれだ, Japanese for "guess who?"), a small, offline, real-time voice-conversion engine built from the Beatrice 2 trainer.
 It is a plain Python package: NumPy and ONNX Runtime at run time, with PyTorch used only on the dev machine. Python was chosen so every developer on Ash's team can read and change it.
 Work test-first, one small step at a time, and teach Ash as you go.
 
@@ -17,7 +17,7 @@ Ash's working style and writing format live in his user-level file, `~/.claude/C
 - **Technical facts:** what we already know about the trainer code.
 - **Testing rules:** the main test, tolerances, and fixtures.
 - **Early decisions:** the engine language (decided: Python) and three choices to raise in Phase 0.
-- **Licensing:** what may be shipped.
+- **Licensing:** never judge, only list.
 - **Repo layout and tools.**
 - **Git workflow:** when to commit, when to push.
 - **Hard rules:** things you never do.
@@ -79,7 +79,7 @@ At the end of every phase, before the review, update the status table and its da
 
 | Phase | Goal | Done when |
 | --- | --- | --- |
-| 0 | Set up the repo, check licenses, raise the three early decisions | Smoke test passes. Trainer copy hash recorded. `docs/LICENSES.md` filled in. Decisions logged. |
+| 0 | Set up the repo, raise the three early decisions | Smoke test passes. Trainer copy hash recorded. Decisions logged. |
 | 1 | Offline golden reference: convert one file with the trainer's own `forward()` | Same input and noise give identical output. Our rewritten random functions match upstream exactly. |
 | 2 | Streaming in Python: each part keeps state between chunks | Streaming matches offline at many chunk sizes, in float64 and then float32. |
 | 3 | Load the trainer's model files (the `dump()` format) | Round trip `load(dump(model))` matches exactly. A real trainer output folder converts correctly. |
@@ -97,7 +97,7 @@ These were read from the trainer source. Verify each one with a test before you 
 
 ### Source
 
-- Trainer: `fierce-cats/beatrice-trainer` on Hugging Face, MIT license.
+- Trainer: `fierce-cats/beatrice-trainer` on Hugging Face.
 - Pinned to commit `f34836de014b86956096878aecb8d3b17feaaa0b` (version 2.0.0-rc.0, `PARAPHERNALIA_VERSION = "2.0.0-rc.0"`).
 - All model code is in one file: `beatrice_trainer/__main__.py`.
 - **How to get it:** the Hugging Face repo stores its large files with Git LFS (*Git Large File Storage*: git keeps big files separately and downloads them on demand). The whole repo is about 456 MB.
@@ -209,10 +209,9 @@ Ash has decided the engine language. Raise the other three as questions with opt
 
 ## Licensing
 
-- The trainer code is MIT. Keep its `LICENSE` file next to any copied code.
-- Before anything is copied into `dist/` or shared, read the trainer's `README.md` (it holds the models' license) and `assets/README.md` (it lists their training data). Record each pretrained file's license in `docs/LICENSES.md`.
-- Files needed at run time (phone extractor, pitch estimator, speaker models) may only go into `dist/` once `docs/LICENSES.md` marks them OK.
-- ONNX files made from those weights carry the same license as the weights.
+- Ask Ash before adding any file to `dist/` or sharing anything outside the team.
+- Never make a license judgment. Add new items to `docs/LICENSE_REVIEW.md` for Ash to check.
+- Keep the trainer's `LICENSE` file next to any copied code. Never change a license text.
 - Voice models of real people stay private. Never commit them, and never put them in a shared folder.
 
 ## Repo layout and tools
@@ -227,7 +226,7 @@ examples/                 dareda_demo.py sample host app (Phase 7)
 tests/                    pytest tests
 tests/fixtures/           small generated fixtures
 models/                   local model files (gitignored)
-docs/                     PLAN.md, PROGRESS.md, DECISIONS.md, LICENSES.md, NOISE_SPEC.md
+docs/                     PLAN.md, PROGRESS.md, DECISIONS.md, LICENSE_REVIEW.md, NOISE_SPEC.md
 dist/                     release folder (gitignored)
 ```
 
@@ -258,7 +257,7 @@ The repo is private on GitHub: `Cvio/dareda`. Work on `main`.
 - Never import PyTorch in `src/dareda/`. A test enforces it: after importing and running `dareda`, `"torch"` must not be in `sys.modules`.
 - Don't add a dependency without asking Ash. Run-time dependencies are NumPy and ONNX Runtime only. Every dependency must install offline from the wheelhouse.
 - Don't commit model weights, large audio, or `dist/`.
-- Don't put files in `dist/` until `docs/LICENSES.md` marks them OK.
+- Ask Ash before adding any file to `dist/` or sharing anything outside the team. Never make a license judgment; add new items to `docs/LICENSE_REVIEW.md` for Ash to check.
 - One step at a time. Stop at every phase end.
 - Never skip the questions step, unless Ash says "your call."
 - Never claim a test passed without running it and showing the output.

@@ -13,7 +13,7 @@ This page takes you from an empty Windows PC to passing tests and a working live
 - **Use it:** convert a file, or hear yourself live.
 - **Run the tests:** quick and full.
 - **Docs map:** which document to read first.
-- **Licensing and privacy:** what you may share, and what you may not.
+- **Privacy and licenses:** what stays on your computer.
 - **If something goes wrong:** the common problems.
 
 ## What Dareda is
@@ -22,7 +22,7 @@ The name is Japanese for "guess who?".
 
 - **A voice converter for conversation.** Your words stay the same, but the voice is someone else's. It is not a singing app.
 - **Offline and real time.** It works in small pieces of sound, so you hear the result a moment later.
-- **Built from Beatrice 2.** That is an open project with an MIT license. We call its code "the trainer".
+- **Built from Beatrice 2.** We call its code "the trainer".
 - **A Python package.** Other apps will import it. There is no window to click yet.
 
 The repo has two versions of the same model:
@@ -38,7 +38,7 @@ Updated at the end of every phase. Last update: 2026-12-14.
 
 | Phase | Goal | Status |
 | --- | --- | --- |
-| 0 | Set up the project and check licenses | Done |
+| 0 | Set up the project | Done |
 | 1 | Convert one whole file, as a trusted answer to compare with | Done |
 | 2 | Convert in small pieces, live | Built. In review. |
 | 3 | Read the model files that the trainer writes | Not started |
@@ -216,7 +216,7 @@ Read the first three in this order. Look into the others when you need them.
 | 2nd | [docs/PROGRESS.md](docs/PROGRESS.md) | What is done, what we measured, and what is next. |
 | 3rd | [CLAUDE.md](CLAUDE.md) | The rules for working here, and facts about the trainer's code. It is written for the AI assistant, and is useful for people too. |
 | Look up | [docs/DECISIONS.md](docs/DECISIONS.md) | Every choice, with its reason. Check here before you change one. |
-| Look up | [docs/LICENSES.md](docs/LICENSES.md) | What each file's license is, and whether we may ship it. |
+| Look up | [docs/LICENSE_REVIEW.md](docs/LICENSE_REVIEW.md) | The list of licenses that Ash still has to check. |
 | Look up | [docs/NOISE_SPEC.md](docs/NOISE_SPEC.md) | How the noise generator works, exactly. |
 
 Three rules to know on your first day:
@@ -225,10 +225,9 @@ Three rules to know on your first day:
 - **Never import PyTorch in `src/dareda/`.** A test checks this.
 - **Write the test first.** See it fail, then write the code.
 
-## Licensing and privacy
+## Privacy and licenses
 
-- **The trainer and its models** are MIT licensed. Our copy of the license is [reference/upstream/LICENSE](reference/upstream/LICENSE).
-- **Dareda has no license of its own yet.** Don't share it outside the team. Ask Ash first.
+- **Licenses:** see [docs/LICENSE_REVIEW.md](docs/LICENSE_REVIEW.md). Ask Ash before you share anything outside the team.
 - **Never commit or share a voice model of a real person,** or a recording of one. Keep them in `models/`, which Git ignores.
 - **Dareda never uses the internet while it runs.** Your voice stays on your computer. Only the setup downloads things.
 

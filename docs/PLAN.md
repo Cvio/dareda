@@ -10,7 +10,7 @@ We will build Dareda (だーれだ, Japanese for "guess who?"), a small engine t
 
 - **How the plan works:** one trusted version, and everything else must match it.
 - **Assumptions:** what I assumed so you didn't have to answer questions first.
-- **Phase 0:** set up the project, check licenses, make the three big decisions.
+- **Phase 0:** set up the project, make the three big decisions.
 - **Phase 1:** convert one file offline. This becomes the trusted version.
 - **Phase 2:** convert in small chunks, still in Python.
 - **Phase 3:** read the model files the trainer writes.
@@ -44,7 +44,7 @@ I made six assumptions instead of asking you first. Change any of them and I'll 
 - **Host apps use 48 kHz.** Most voice and video apps work at 48,000 samples per second. The engine needs 16 kHz in and gives 24 kHz out, so something must convert. Phase 5 decides who.
 - **The host app is Python.** Dareda ships as a Python package. A C library could be added later for non-Python apps.
 
-## Phase 0: Set up, check licenses, decide the big three
+## Phase 0: Set up, decide the big three
 
 We set up the project and make the decisions that shape everything else. The engine language is already decided: Python, using NumPy and ONNX Runtime, so every developer on the team can read and change it.
 
@@ -52,7 +52,7 @@ We set up the project and make the decisions that shape everything else. The eng
 
 - **The repo and folders.** A clear layout, so every later file has a home.
 - **An untouched copy of the trainer.** Kept read-only, so we can always compare against the original. We record its commit and a fingerprint (a *hash*: a short code that changes if even one byte of the file changes).
-- **LICENSES.md.** One line per file: what it is, its license, and whether we may ship it. The engine needs some pretrained files at run time, so their license decides what goes in the shipped folder.
+- **A license list.** [LICENSE_REVIEW.md](LICENSE_REVIEW.md) lists what Ash has to check. It draws no conclusions.
 - **DECISIONS.md.** A log of each choice and why. Future you, and future Claude sessions, read it instead of re-deciding.
 
 ### How we test it, and why that proves it works
@@ -65,7 +65,6 @@ We set up the project and make the decisions that shape everything else. The eng
 
 - Which files the engine needs at run time: the phone extractor, the pitch estimator, and your speaker model.
 - Which files are for training only: noise clips, room-echo clips, and the base checkpoint.
-- What each license allows.
 - Why PyTorch is on your dev machine but never in the shipped package.
 
 ### Your choices
@@ -316,7 +315,7 @@ The three toolkits. All of them can work fully offline.
 | Toolkit | Good | Bad |
 | --- | --- | --- |
 | **Tkinter (recommended)** | No extra package. Plain Python. Has menus, sliders, and simple drawing for meters. | Looks plain. Reads PNG and GIF pictures, but not JPEG, without one more package. |
-| PySide6 | Looks modern. Strong widgets, good for many sliders. | A very large install. Its LGPL license has rules to follow when sharing. |
+| PySide6 | Looks modern. Strong widgets, good for many sliders. | A very large install. Its license is on the list in [LICENSE_REVIEW.md](LICENSE_REVIEW.md). |
 | Local web page | Easy to style. Needs only a browser. | Two languages (Python and JavaScript). It opens a port on the computer, and the level meters need a live connection. |
 
 Before choosing, check that the target computers' Python includes Tkinter. The small "embeddable" Python for Windows does not.
@@ -369,7 +368,7 @@ We build the folder you copy by USB, plus a sample app that uses it. Then we pro
   - `models/`: ONNX files and the manifest for your speaker model.
   - `examples/dareda_demo.py`: the sample host app.
   - `app/`: the desktop app from Phase 5b.
-  - Licenses and a short README with the install command.
+  - A short README with the install command.
 - **The sample host app.** Microphone in, engine, speakers out. It can also send output to VB-CABLE, so other apps can use the converted voice. It also has a file mode: WAV in, WAV out. It uses `sounddevice`, a small audio library, for the microphone and speakers. That library is for the demo and the app (Phase 5b) only, not the engine.
 - **Why:** this is your definition of done, made real.
 
@@ -402,7 +401,7 @@ Seven risks are worth watching. Each has a backup plan.
 | --- | --- | --- |
 | Unread export code | The model files hold something we don't expect yet. | Phase 3 starts by reading the rest of `__main__.py`, before any loader code. |
 | Attention window | Our window differs from the official engine, so our output sounds slightly different from Beatrice's. | Keep the window a setting. Compare by ear against the official VST. |
-| Pretrained file licenses | The phone extractor or pitch estimator may limit sharing. | Personal use is a low concern. Check LICENSES.md before giving the folder to anyone. |
+| Licenses are not reviewed yet | Something is shared before it was checked. | Ash checks [LICENSE_REVIEW.md](LICENSE_REVIEW.md) first. Nothing goes into `dist/` without asking Ash. |
 | ONNX export trouble | Causal attention or a sound-processing step won't export cleanly. | Rewrite that step with an explicit cache, or write it directly in NumPy. |
 | Python speed | Python's per-call overhead makes 10 ms chunks too slow. | Fewer, bigger ONNX calls. If still slow, 20 ms blocks at the cost of 10 ms more delay. |
 | Precision across engines | ONNX Runtime and PyTorch never match exactly. | Compare with agreed tolerances, never exact equality. Log the tolerances in DECISIONS.md. |

@@ -14,7 +14,7 @@ This log records each project choice and why we made it. Read it before reopenin
 - **D6, trainer files we keep:** five small files.
 - **D7, dev packages:** everything the trainer imports.
 - **D8, loading the trainer:** one loader module.
-- **D9, sharing the pretrained models:** fine inside the team, ask first for anyone else.
+- **D9, license review:** Ash does it. The repo only keeps a list.
 - **D10, prenet dropout:** off in our reference.
 - **D11, test speaker:** speaker 0.
 - **D12, host app facts:** context for Phases 5 to 7.
@@ -62,8 +62,8 @@ This log records each project choice and why we made it. Read it before reopenin
 
 - **Date:** 2026-12-12
 - **Decision:** keep `beatrice_trainer/__main__.py`, `LICENSE`, `README.md`, `pyproject.toml`, and `assets/README.md` in `reference/upstream/`.
-- **Why:** `pyproject.toml` lists the trainer's dependencies. `README.md` states the license of the pretrained models. `assets/README.md` lists their training data.
-- **Changed in step 4:** `README.md` was added, because the models' license is stated there and not in `assets/README.md`.
+- **Why:** `pyproject.toml` lists the trainer's dependencies. `README.md` has a License section. `assets/README.md` lists their training data.
+- **Changed in step 4:** `README.md` was added, because its License section covers the models, and `assets/README.md` has none for them.
 
 ## D7: Dev packages
 
@@ -78,12 +78,12 @@ This log records each project choice and why we made it. Read it before reopenin
 - **Decision:** load it through `load_trainer()` in `reference/beatrice_ref/upstream.py`.
 - **Why:** tests and tools share one clear way in, and the trainer file stays untouched.
 
-## D9: Sharing the pretrained models
+## D9: License review
 
-- **Date:** 2026-12-12
-- **Decision:** the pretrained models, and ONNX files made from them, are `OK` inside the team. For anyone else the verdict is `ASK FIRST`.
-- **Why:** the authors publish the models under MIT. One training dataset, ReazonSpeech, has special terms, and their effect on a trained model is a legal question.
-- **Revisit:** before any public or commercial sharing. Details are in `LICENSES.md`.
+- **Date:** 2026-12-14. It replaces an entry from 2026-12-12 about sharing the pretrained models.
+- **Decision, by Ash:** Ash reviews all licenses himself, from the original sources. The repo holds no license judgments.
+- **What we keep:** a to-check list, [LICENSE_REVIEW.md](LICENSE_REVIEW.md). A test checks that every shipped package and every model file is on it.
+- **Rule:** ask Ash before adding any file to `dist/`, or sharing anything outside the team.
 
 ## D10: Prenet dropout
 
@@ -164,7 +164,7 @@ This log records each project choice and why we made it. Read it before reopenin
 
 - **Date:** 2026-12-12
 - **Decision:** five clips in `tests/fixtures/clips/`. The last two were added on 2026-12-13.
-    - `speech.wav`: Common Voice clip `ja_38833628`, from the trainer's test folder. CC0.
+    - `speech.wav`: Common Voice clip `ja_38833628`, from the trainer's test folder.
     - `low_speech.wav`: a low voice, about 101 Hz. Added because it is the hardest clip for pitch picks: float32 rounding uses 16% of a frame's gap, against less than 2% on the other clips.
     - `sung_scale.wav`: made by a script. 22 notes from 110 Hz to 880 Hz, then one 440 Hz note with vibrato.
     - `silence_then_voice.wav`: one second of silence, then the speech clip.
@@ -578,7 +578,7 @@ Two of its three voice heights were made by a tool.
 - **When:** a new phase after Phase 5. It is called 5b, so that older notes about Phases 6 and 7 stay right.
 - **Open: which toolkit.** Tkinter is recommended, because it comes with Python and adds nothing to the folder. `PLAN.md` compares it with PySide6 and a local web page. Ash decides when Phase 5b starts.
 - **Phase 3 reads what the menu shows:** each voice's name, description, and picture, if they exist. The trainer writes them to `beatrice_paraphernalia_<name>.toml`. It fills in the same empty description and picture for every voice, until someone edits the file.
-- **For Phase 7:** the app's packages, such as `sounddevice`, would then ship. Each one needs a check in `LICENSES.md` first.
+- **For Phase 7:** the app's packages, such as `sounddevice`, would then ship. Each one must be on the list in [LICENSE_REVIEW.md](LICENSE_REVIEW.md) first.
 
 ## D52: Open item, light pops in the live demo
 
