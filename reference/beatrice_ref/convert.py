@@ -28,8 +28,9 @@ def convert(
     pitch_shift: float = 0.0,
     formant_shift: float = 0.0,
     silent_start: bool = False,
+    speaker: int = 0,
 ) -> np.ndarray:
-    """Convert 16 kHz mono audio to 24 kHz mono audio, with speaker 0.
+    """Convert 16 kHz mono audio to 24 kHz mono audio.
 
     converter: the model from `load_converter()`.
     audio: float32 samples, shape [samples]. A leftover shorter than one frame at
@@ -43,6 +44,7 @@ def convert(
     silent_start: convert as if 60 ms of silence came first, as in streaming. The
         output for that silence is cut off again, so nothing moves in time. It also
         takes each pitch in Hz from the same table as streaming (decision D43).
+    speaker: the number of the target voice. The golden files use 0.
     Returns 240 float32 samples for each whole 160-sample input frame.
     """
     shortest = FRAME_SAMPLES if silent_start else SHORTEST_CLIP
@@ -64,7 +66,7 @@ def convert(
     ):
         output = converter(
             torch.from_numpy(audio)[None, None],
-            target_speaker_id=torch.tensor([0]),
+            target_speaker_id=torch.tensor([speaker]),
             formant_shift_semitone=torch.tensor([float(formant_shift)]),
             pitch_shift_semitone=torch.tensor([float(pitch_shift)]),
         )

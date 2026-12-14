@@ -8,7 +8,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import numpy as np
 import pytest
+import soundfile
 from beatrice_ref.live import Readout
 
 SCRIPT = Path(__file__).resolve().parent.parent / "tools" / "live_demo.py"
@@ -93,3 +95,31 @@ def test_the_script_rejects_a_chunk_that_is_not_whole_frames() -> None:
 
 def test_the_sound_card_package_never_ships() -> None:
     assert not [line for line in requires("dareda") if "sounddevice" in line]
+
+
+def test_every_run_saves_its_summary(demo: ModuleType, tmp_path: Path) -> None:
+    folder = tmp_path / "listening"  # It does not exist yet.
+    first = demo.save_text(folder, "2026-12-14_10-30-00", "Summary\n  Dropped: 0")
+    second = demo.save_text(folder, "2026-12-14_10-31-00", "another run")
+    assert first.name == "live_2026-12-14_10-30-00.txt"
+    assert first.read_text(encoding="utf-8") == "Summary\n  Dropped: 0\n"
+    assert second.read_text(encoding="utf-8") == "another run\n"
+
+
+def test_summaries_go_to_a_folder_that_git_ignores(demo: ModuleType) -> None:
+    root = SCRIPT.parent.parent
+    assert demo.LISTENING_FOLDER == root / "models" / "listening"
+    path = str(demo.LISTENING_FOLDER / "live_x.txt")
+    command = ["git", "check-ignore", "--quiet", path]
+    assert subprocess.run(command, cwd=root).returncode == 0
+
+
+def test_a_recording_keeps_every_block_in_order(
+    demo: ModuleType, tmp_path: Path
+) -> None:
+    blocks = [np.full(160, value, dtype=np.float32) for value in (0.1, 0.2, 0.3)]
+    file = demo.save_sound(tmp_path, "2026-12-14_10-30-00", "input", blocks, 16000)
+    assert file.name == "live_2026-12-14_10-30-00_input.wav"
+    sound, sample_rate = soundfile.read(file, dtype="float32")
+    assert sample_rate == 16000
+    np.testing.assert_array_equal(sound, np.concatenate(blocks))

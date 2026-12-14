@@ -5,6 +5,9 @@ Wear headphones. Through speakers, the converted voice goes back into the microp
 Examples:
     uv run python tools/live_demo.py --list-devices
     uv run python tools/live_demo.py --headphones headset
+
+Each run saves its summary in models/listening/, which Git ignores. With --record it
+also saves what you said, what you heard, and the same speech converted offline.
 """
 
 import argparse
@@ -16,14 +19,20 @@ from typing import Any
 
 import numpy as np
 import sounddevice
+import soundfile
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "reference"))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "reference"))
 
+from beatrice_ref.convert import convert
 from beatrice_ref.converter import PRETRAINED_FOLDER, load_converter
 from beatrice_ref.files import INPUT_SAMPLE_RATE, OUTPUT_SAMPLE_RATE
 from beatrice_ref.live import LiveLoop, Readout
+from beatrice_ref.streaming import HISTORY_FRAMES
 from beatrice_ref.streaming_converter import StreamingConverter
+
+LISTENING_FOLDER = ROOT / "models" / "listening"
 
 REMINDER = """
 ==================================================================
@@ -112,9 +121,26 @@ def summary(readout: Readout, chunk_ms: int, card_problems: int) -> str:
     ]
     if readout.loudest_db < QUIET_DB:
         lines.append("           That is very quiet. Turn the microphone up.")
-    if card_problems:
-        lines.append(f"  The sound card itself lost sound {card_problems} times")
+    lines.append(f"  Sound card: it lost sound {card_problems} times")
     return "\n".join(lines)
+
+
+def save_text(folder: Path, run_name: str, text: str) -> Path:
+    """Save the report of one run, and return its file."""
+    folder.mkdir(parents=True, exist_ok=True)
+    file = folder / f"live_{run_name}.txt"
+    file.write_text(text + "\n", encoding="utf-8")
+    return file
+
+
+def save_sound(
+    folder: Path, run_name: str, what: str, blocks: list[np.ndarray], sample_rate: int
+) -> Path:
+    """Save the blocks of one sound in order, and return its file."""
+    folder.mkdir(parents=True, exist_ok=True)
+    file = folder / f"live_{run_name}_{what}.wav"
+    soundfile.write(file, np.concatenate(blocks), sample_rate, subtype="FLOAT")
+    return file
 
 
 def measure_processing_ms(converter: StreamingConverter, chunk_ms: int) -> float:
@@ -141,6 +167,11 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--pitch-shift", type=float, default=0.0, help="in semitones")
     parser.add_argument("--formant-shift", type=float, default=0.0, help="-2 to +2")
     parser.add_argument("--seconds", type=float, help="stop by itself after this time")
+    parser.add_argument(
+        "--record",
+        action="store_true",
+        help="also save your voice, the live output, and an offline conversion",
+    )
     arguments = parser.parse_args()
     if arguments.chunk_ms <= 0 or arguments.chunk_ms % 10 != 0:
         parser.error("--chunk-ms must be a multiple of 10")
@@ -180,14 +211,60 @@ def main() -> None:
     print(f"Headphones: {devices[headphones]['name']}")
     print("Loading the model, and measuring its speed ...", flush=True)
     torch.set_num_threads(1)  # More threads are no faster for chunks this small.
+    model = load_converter(PRETRAINED_FOLDER)
     with torch.inference_mode():
         converter = StreamingConverter(
-            load_converter(PRETRAINED_FOLDER),
+            model,
             arguments.speaker,
             pitch_shift=arguments.pitch_shift,
             formant_shift=arguments.formant_shift,
         )
-        run(converter, arguments, microphone, headphones, system["name"])
+        heard, played, report = run(
+            converter, arguments, microphone, headphones, system["name"]
+        )
+    print("\n\n" + report)
+
+    run_name = time.strftime("%Y-%m-%d_%H-%M-%S")
+    details = (
+        f"Microphone: {devices[microphone]['name']}\n"
+        f"Headphones: {devices[headphones]['name']}\n"
+        f"Settings: {vars(arguments)}\n"
+    )
+    print("\nSaved", save_text(LISTENING_FOLDER, run_name, f"{details}\n{report}"))
+    if arguments.record:
+        save_recording(model, arguments, run_name, heard, played)
+
+
+def save_recording(
+    model: Any,
+    arguments: argparse.Namespace,
+    run_name: str,
+    heard: list[np.ndarray],
+    played: list[np.ndarray],
+) -> None:
+    """Save the sound of one run, and the same speech converted offline."""
+    if sum(map(len, heard)) < INPUT_SAMPLE_RATE // 10:
+        print("Nothing to save: the microphone gave no sound.")
+        return
+    print("Converting the recording offline, to compare ...", flush=True)
+    offline = convert(
+        model,
+        np.concatenate(heard),
+        seed=0,
+        history_frames=HISTORY_FRAMES,
+        pitch_shift=arguments.pitch_shift,
+        formant_shift=arguments.formant_shift,
+        silent_start=True,
+        speaker=arguments.speaker,
+    )
+    for what, blocks, sample_rate in (
+        ("input", heard, INPUT_SAMPLE_RATE),
+        ("output", played, OUTPUT_SAMPLE_RATE),
+        ("offline", [offline], OUTPUT_SAMPLE_RATE),
+    ):
+        print(
+            "Saved", save_sound(LISTENING_FOLDER, run_name, what, blocks, sample_rate)
+        )
 
 
 def run(
@@ -196,22 +273,34 @@ def run(
     microphone: int,
     headphones: int,
     system_name: str,
-) -> None:
-    """Connect the loop to the sound card until the user stops it."""
+) -> tuple[list[np.ndarray], list[np.ndarray], str]:
+    """Connect the loop to the sound card until the user stops it.
+
+    Returns what the microphone gave, what the headphones played, and the report.
+    The two sounds are empty without --record.
+    """
     chunk_ms = arguments.chunk_ms
     processing_ms = measure_processing_ms(converter, chunk_ms)
     loop = LiveLoop(converter, chunk_ms, processing_ms)
     card_problems = 0
+    heard: list[np.ndarray] = []
+    played: list[np.ndarray] = []
 
     def hear(samples: np.ndarray, _frames: int, _time: Any, status: Any) -> None:
         nonlocal card_problems
         card_problems += bool(status.input_overflow)
-        loop.hear(samples[:, 0].copy())
+        block = samples[:, 0].copy()
+        loop.hear(block)
+        if arguments.record:
+            heard.append(block)
 
     def play(samples: np.ndarray, frames: int, _time: Any, status: Any) -> None:
         nonlocal card_problems
         card_problems += bool(status.output_underflow)
-        samples[:, 0] = loop.play(frames)
+        block = loop.play(frames)
+        samples[:, 0] = block
+        if arguments.record:
+            played.append(block)
 
     options: dict[str, Any] = {"channels": 1, "dtype": "float32", "latency": "low"}
     if system_name == "Windows WASAPI":
@@ -233,10 +322,10 @@ def run(
     )
     sound_card_ms = 1000 * (speaker_stream.latency + microphone_stream.latency)
     model_ms = 1000 * converter.delay_samples / OUTPUT_SAMPLE_RATE
-    print()
-    print(
-        describe_delay(chunk_ms, processing_ms, converter.delay_samples, sound_card_ms)
+    delay = describe_delay(
+        chunk_ms, processing_ms, converter.delay_samples, sound_card_ms
     )
+    print("\n" + delay)
     if arguments.seconds is None:
         input("\nHeadphones on? Press Enter to start, and Ctrl+C to stop. ")
 
@@ -266,7 +355,8 @@ def run(
             time.sleep(0.01)
         # The last sound still has to leave the sound card.
         time.sleep(speaker_stream.latency)
-    print("\n\n" + summary(loop.readout(), chunk_ms, card_problems))
+    report = summary(loop.readout(), chunk_ms, card_problems)
+    return heard, played, f"{report}\n\n{delay}"
 
 
 if __name__ == "__main__":

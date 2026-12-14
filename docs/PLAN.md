@@ -4,7 +4,7 @@ Dec 12, 2026
 
 ## BLUF
 
-We will build Dareda (だーれだ, Japanese for "guess who?"), a small engine that changes a voice in real time, using the open Beatrice 2 trainer code as the source of truth. The engine is plain Python: NumPy and ONNX Runtime at run time, with no PyTorch in the shipped package. Eight phases take us from "convert one file" to "engine running inside a sample app," and every phase is proven by a test against a trusted version.
+We will build Dareda (だーれだ, Japanese for "guess who?"), a small engine that changes a voice in real time, using the open Beatrice 2 trainer code as the source of truth. The engine is plain Python: NumPy and ONNX Runtime at run time, with no PyTorch in the shipped package. Nine phases take us from "convert one file" to "engine running inside an app," and every phase is proven by a test against a trusted version.
 
 ## Outline
 
@@ -16,6 +16,7 @@ We will build Dareda (だーれだ, Japanese for "guess who?"), a small engine t
 - **Phase 3:** read the model files the trainer writes.
 - **Phase 4:** build the real engine in Python, with ONNX Runtime and NumPy.
 - **Phase 5:** build the `dareda.Engine` class that host apps use.
+- **Phase 5b:** build a desktop app around the engine, with a menu of voices.
 - **Phase 6:** make it fast enough for real time.
 - **Phase 7:** pack it for offline use and prove it on a clean machine.
 - **Risks:** what could go wrong, and the backup plan.
@@ -164,6 +165,7 @@ We teach our code to load the exact model files the trainer writes. Then any mod
 
 - **Read the export code first.** The second half of `__main__.py` lists which files go in the trainer's output folder.
 - **A loader.** It reads those files back into our streaming Python model.
+- **Read what each voice is called.** The trainer's `beatrice_paraphernalia_<name>.toml` file lists the model's name and description. For each voice it has a name, a description, an average pitch, and the file name of a picture. We read them if they exist, so the app in Phase 5b has something to show (D51).
 - **How the files work.** Each part's `dump()` method writes raw numbers, one layer after another, in a fixed order. Before that, the trainer *merges* the model: it folds normalization steps and scale factors into the weights, so the engine has less math to do.
 - **Why:** the engine must load trainer output directly, with no PyTorch and no Python-only file formats at run time.
 
@@ -171,6 +173,7 @@ We teach our code to load the exact model files the trainer writes. Then any mod
 
 - **Merge test.** The merged model gives the same output as the unmerged one, within tolerance. Proves we understand the folding.
 - **Round-trip test.** Save a model with `dump()`, load it back, and every number matches exactly. Proves the loader reads every number in the right order.
+- **Voice-info test.** The names, descriptions, and pictures come back as written. A missing or empty one is fine, and a picture path may not leave the model folder. Proves the menu can't crash on a half-filled file.
 - **Real-folder test.** Load a real trainer output folder, convert audio, and match the same model loaded the PyTorch way.
 
 ### What you should understand by the end
@@ -271,6 +274,53 @@ out = engine.process(chunk)   # float32 array in, same size out
 | Report input that is too loud (open, D35) | A counter · a flag | Decide in Phase 5 | Bad audio from the host should be visible, not silent. |
 | Skip silence in the attention memory (low priority, D39) | A setting · leave it as the trainer has it | Leave it | After a long pause, speech sounds match a little less well, but Ash could not hear it. |
 
+## Phase 5b: Build the desktop app
+
+Dareda should run with or without a window, like Beatrice 2. We build an app on top of `dareda.Engine`. The engine knows nothing about the app (D51).
+
+It is called 5b so that every older note about Phases 6 and 7 stays right.
+
+### What we build, and why
+
+- **A menu of voices.** Each entry shows the name, description, and picture from Phase 3. If one is missing, the menu shows a plain stand-in.
+- **Sliders.** Pitch shift and formant shift first. Others can follow, so the list of settings comes from one table in the code.
+- **Device pickers.** One for the microphone, and one for the headphones or a virtual cable.
+- **Level meters.** One for the sound going in, and one for the sound coming out.
+- **Status.** The total delay, plus late and dropped chunks, as in the live demo.
+- **Its own folder, `app/`, with its own list of packages.** The `dareda` package stays *headless*: no window code and no window packages, because the host app imports it as a library.
+- **Why:** people on the team can use and judge voices without writing Python.
+
+### How we test it, and why that proves it works
+
+- **Headless test.** Importing and running `dareda` loads no window toolkit and no sound card package. Proves the host app gets only the engine.
+- **Logic without a window.** Choosing a voice or moving a slider is tested with a fake engine. Proves the controls do the right thing.
+- **Sound without a sound card.** The audio loop runs against a fake sound card, as in `tests/test_live_loop.py`.
+- **Offline start.** The app starts from the copied folder with the network off.
+- **By hand.** You use it for ten minutes: switch voices while talking, and unplug the headset.
+
+### What you should understand by the end
+
+- Why the engine and the window must not know each other's insides.
+- Why sound runs on its own thread. A slow window must never cause a gap in the sound.
+
+### Your choices
+
+| Choice | Options | Recommendation | Why |
+| --- | --- | --- | --- |
+| Window toolkit (open) | Tkinter · PySide6 · local web page. See the table below. | Tkinter | It comes with Python's normal Windows installer. So it adds nothing to the offline folder. |
+| Voices without a picture | A plain stand-in · leave it empty | A plain stand-in | The trainer writes the same "no image" picture for every voice. |
+| Saving the settings | One file next to the app · Windows user folder | One file next to the app | The folder stays easy to copy, and nothing is written elsewhere. |
+
+The three toolkits. All of them can work fully offline.
+
+| Toolkit | Good | Bad |
+| --- | --- | --- |
+| **Tkinter (recommended)** | No extra package. Plain Python. Has menus, sliders, and simple drawing for meters. | Looks plain. Reads PNG and GIF pictures, but not JPEG, without one more package. |
+| PySide6 | Looks modern. Strong widgets, good for many sliders. | A very large install. Its LGPL license has rules to follow when sharing. |
+| Local web page | Easy to style. Needs only a browser. | Two languages (Python and JavaScript). It opens a port on the computer, and the level meters need a live connection. |
+
+Before choosing, check that the target computers' Python includes Tkinter. The small "embeddable" Python for Windows does not.
+
 ## Phase 6: Make it fast enough
 
 We measure how fast the engine runs and tune it until every chunk finishes well before the next one arrives.
@@ -318,8 +368,9 @@ We build the folder you copy by USB, plus a sample app that uses it. Then we pro
   - `wheels/`: install files for `dareda`, NumPy, and ONNX Runtime, for the chosen Python versions.
   - `models/`: ONNX files and the manifest for your speaker model.
   - `examples/dareda_demo.py`: the sample host app.
+  - `app/`: the desktop app from Phase 5b.
   - Licenses and a short README with the install command.
-- **The sample host app.** Microphone in, engine, speakers out. It can also send output to VB-CABLE, so other apps can use the converted voice. It also has a file mode: WAV in, WAV out. It uses `sounddevice`, a small audio library, for the microphone and speakers. That library is for the demo only, not the engine.
+- **The sample host app.** Microphone in, engine, speakers out. It can also send output to VB-CABLE, so other apps can use the converted voice. It also has a file mode: WAV in, WAV out. It uses `sounddevice`, a small audio library, for the microphone and speakers. That library is for the demo and the app (Phase 5b) only, not the engine.
 - **Why:** this is your definition of done, made real.
 
 ### How we test it, and why that proves it works

@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 9 are built: the whole model streams, and a live demo runs it in real time. Ash's listening check and the phase review are left.
+Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams, and a live demo runs it in real time. The phase review is with Ash.
 
 ## Outline
 
@@ -140,7 +140,7 @@ This list may change as we learn more.
 | 6 | Feature alignment | Done, understanding checked |
 | 7 | Vocoder | Done, understanding checked |
 | 8 | The whole chain | Done, understanding checked |
-| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Demo built. Listening check and review open. |
+| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Done, understanding checked. The review is with Ash. |
 
 ## Goal correction
 
@@ -306,5 +306,9 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Expected total delay:** about 160 ms. The readout can be 10 to 20 ms higher, because the sound card delivers in blocks.
 - **Found:** the trainer works out some weights again on every call. Preparing them once roughly halves the time in 10 ms chunks (D49).
 - **Found by breaking the code on purpose:** four holes in the loop's tests, now closed.
-- **Not tested yet:** a real microphone with a real voice. Only Ash can do that.
+- **Heard by Ash** on his headset, speaker 0: a different voice, a very small delay, steady, and the last word came out after Ctrl+C. Overall good. There were very slight pops, like light static.
+- **The pops:** our live path adds none in our test, and `convert()` gives the same sound offline. The model's unsteady pitch in quiet parts is the likely cause, but it is not proven (D52).
+- **Added after that:** each run saves its summary in `models/listening/`. `--record` also saves the voice, the live output, and an offline conversion.
+- **`convert()` can now use any speaker.** Its default stays 0, so the golden files did not change.
+- **Found:** one pitch pick flipped on real speech between two math settings. After that frame, the samples never match again, although the sound is as good. The note is in D33, for Phase 4.
 - **On Ash's laptop:** Windows plays sound through the TV by default. So the demo needs `--headphones headset`.

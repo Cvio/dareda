@@ -253,6 +253,16 @@ def test_a_streamed_clip_is_complete_and_lines_up_with_its_input(
 
 
 @torch.no_grad()
+def test_offline_and_streaming_agree_for_another_speaker(converter: Any) -> None:
+    audio = short_speech(60).float()[0, 0].numpy()
+    ours = stream_clip(converter, audio, speaker=100)
+    padded = np.concatenate([np.zeros(40, np.float32), audio, np.zeros(1600, np.float32)])
+    settings = {"history_frames": HISTORY_FRAMES, "silent_start": True}
+    theirs = convert(converter, padded, 0, speaker=100, **settings)[60:][: len(ours)]
+    assert_matches("streamed clip", torch.from_numpy(ours), torch.from_numpy(theirs))
+
+
+@torch.no_grad()
 def test_the_flush_silence_is_enough_and_one_frame_less_is_not(converter: Any) -> None:
     layer = make_layer(converter, SETTINGS[0])
     assert layer.flush_samples == 480

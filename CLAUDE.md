@@ -13,7 +13,7 @@ Ash's working style and writing format live in his user-level file, `~/.claude/C
 - **The name:** how to write "Dareda" in code, files, and docs.
 - **The step loop:** what to do before, during, and after every step.
 - **TDD rules:** red, green, refactor.
-- **Phases:** the eight phases and when to stop.
+- **Phases:** the nine phases and when to stop.
 - **Technical facts:** what we already know about the trainer code.
 - **Testing rules:** the main test, tolerances, and fixtures.
 - **Early decisions:** the engine language (decided: Python) and three choices to raise in Phase 0.
@@ -75,6 +75,8 @@ One step at a time. Don't start the next step until Ash says go.
 Stop at the end of every phase. Give a phase review in the writing format: what we built, what it proves, and what's next.
 Don't start the next phase until Ash says go.
 
+At the end of every phase, before the review, update the status table and its date in `README.md`. Also check that its setup steps and commands still work.
+
 | Phase | Goal | Done when |
 | --- | --- | --- |
 | 0 | Set up the repo, check licenses, raise the three early decisions | Smoke test passes. Trainer copy hash recorded. `docs/LICENSES.md` filled in. Decisions logged. |
@@ -83,6 +85,7 @@ Don't start the next phase until Ash says go.
 | 3 | Load the trainer's model files (the `dump()` format) | Round trip `load(dump(model))` matches exactly. A real trainer output folder converts correctly. |
 | 4 | Build the shipped engine: neural parts exported to ONNX, the rest in NumPy | The engine matches the Python fixtures, per part and end to end. Importing and running `dareda` never loads PyTorch. |
 | 5 | Host interface: the `dareda.Engine` Python class | Fixtures pass through the class. Edge cases are handled. |
+| 5b | Desktop app: a menu of voices, sliders, device pickers, and level meters (D51) | It runs offline, on top of `dareda.Engine`. Importing `dareda` loads no window code. |
 | 6 | Speed | RTF below 0.5 on one CPU thread. No new arrays made inside `process()` (buffers are reused). 30-minute soak test passes. |
 | 7 | Offline release folder `dareda-<version>/` with a wheelhouse, plus `dareda_demo.py` | Installs and runs on a clean machine that has Python but no internet and no PyTorch. Ash hears converted audio. |
 

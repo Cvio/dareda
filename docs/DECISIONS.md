@@ -324,6 +324,7 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **Result:** no pick flipped. The output after the codebook is identical. The margins are in `PROGRESS.md`.
 - **Open for Phase 4:** ONNX Runtime rounds differently. If a rare flip happens only where the gap is smaller than the rounding error, do we allow it?
 - **Rule for judging a flip** (Ash, step 5): compare that frame's gap with the rounding error in that same frame, for every flipped frame. Don't only count flips. If the gap is about the size of the rounding error, rounding did it. If the gap is much larger, it is a bug. The tests print both numbers for each flipped frame.
+- **Seen on real speech on 2026-12-14:** with other math settings (oneDNN on), one pitch pick out of 1,907 frames flipped. The vocoder adds the pitch up, so from then on every pulse sat in a slightly different place. The sound is as good, but the samples never match again. So in Phase 4, one harmless flip can fail a sample-by-sample test.
 
 ## D34: Deliberate change, one check left out of the pitch features
 
@@ -567,6 +568,32 @@ Two of its three voice heights were made by a tool.
 - **The planned delay** is one chunk, plus the time to convert it, plus 20 ms of safety. The demo measures its own speed at the start, and prints the expected total.
 - **The loop is tested without a sound card.** It lives in `reference/beatrice_ref/live.py`, and the tests give it a fake one with a fake clock.
 - **`sounddevice` is a dev-only package.** A test checks that `dareda` never needs it.
+
+## D51: A desktop app, apart from the engine
+
+- **Date:** 2026-12-14
+- **Decision, by Ash:** Dareda runs with or without a window, like Beatrice 2. The app has a menu of voices, sliders, device pickers, and level meters.
+- **The `dareda` package stays headless.** It has no window code and no window packages, because the host app imports it as a library. The app is built on `dareda.Engine`, in its own folder.
+- **It must work fully offline** from the USB folder.
+- **When:** a new phase after Phase 5. It is called 5b, so that older notes about Phases 6 and 7 stay right.
+- **Open: which toolkit.** Tkinter is recommended, because it comes with Python and adds nothing to the folder. `PLAN.md` compares it with PySide6 and a local web page. Ash decides when Phase 5b starts.
+- **Phase 3 reads what the menu shows:** each voice's name, description, and picture, if they exist. The trainer writes them to `beatrice_paraphernalia_<name>.toml`. It fills in the same empty description and picture for every voice, until someone edits the file.
+- **For Phase 7:** the app's packages, such as `sounddevice`, would then ship. Each one needs a check in `LICENSES.md` first.
+
+## D52: Open item, light pops in the live demo
+
+- **Date:** 2026-12-14
+- **Heard by Ash** on his headset, with speaker 0: very slight pops and stutters, like light static on a phone call. His run was before the demo saved its summary, so we don't know its late and dropped chunks.
+- **Our test of the live path:** his earlier recording went through the demo loop and a real sound card for 19 seconds, with the headset muted. Nothing was late, dropped, or lost. The output equals `StreamingConverter` without a sound card, to the last bit.
+- **`convert()` gives the same sound offline.** On that recording, the largest difference from streaming is 1.2e-7. So if the pops are in the model's output, they are offline too.
+- **Likely cause, not proven:** the model's pitch is unsteady where nobody speaks clearly. In the quiet half of that recording, it jumped by more than 3 semitones 28 times in about 3 seconds. Each jump moves the pulses of the voice.
+- **How to settle it:** run the demo with `--record`. Listen to the saved `output` and `offline` files, and read the summary.
+
+| Summary | Pops in the `offline` file? | Then the cause is |
+| --- | --- | --- |
+| Late, dropped, or lost sound | No | Speed or the sound card |
+| All zero | Yes | The model |
+| All zero | No | The headset or Windows, after our output |
 
 ## Notes for a possible future singing project
 
