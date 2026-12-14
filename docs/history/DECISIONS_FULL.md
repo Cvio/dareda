@@ -8,7 +8,7 @@ This log records each project choice, the reason, and the measurements behind it
 
 ## Outline
 
-- **D1 to D53:** in order. Search for `## D47` to find one.
+- **All decisions:** in order. Search for `## D47` to find one.
 - **Notes for a possible future singing project:** at the end, low priority.
 
 ## D1: Engine language
@@ -355,6 +355,7 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **What changed:** those entries are reworded. High-note items moved to the notes at the end of this file. Everything we measured is kept.
 - **What stays:** the sung scale and its tests, as a wide pitch-range test clip.
 - **Rule from now on:** choose settings by measuring speech.
+- **Added on 2026-12-14, by Ash:** singing is still out of scope. But a second user wants to convert music videos (D54). So the high-note notes at the end of this file gain priority after Phase 7.
 
 ## D38: History length for speech
 
@@ -595,9 +596,39 @@ Two of its three voice heights were made by a tool.
 - **D numbers never change,** because code comments cite them. A test checks that every number is in both lists, and that every cited number exists.
 - **A test checks every path and link** in every current doc. The history is left out, because its paths are from the time of writing.
 
+## D54: Dev and prod, and a second user
+
+- **Date:** 2026-12-14
+- **The second user:** a friend's Python app swaps faces in recorded music videos. It wants to `import dareda` to swap the voices too.
+- **Decision, by Ash:** the repo is dev: the tests, the PyTorch reference, the trainer copy, the tools, and the live demo. The `dareda` package is prod: other apps install it with pip.
+- **Why strict rules for prod:** `dareda` runs inside other people's apps. So it never changes global settings (thread counts, PyTorch or ONNX Runtime global flags, logging setup), never prints, and never opens sound devices.
+- **The reference is different on purpose.** Its `convert()` changes global settings so that tests repeat exactly (D17). The engine must not copy that.
+
+## D55: One call for recorded media
+
+- **Date:** 2026-12-14
+- **Decision, by Ash:** Phase 5 also adds `dareda.convert_file(input, output, voice=...)`.
+- **It must** take common sample rates, and line the output up with the input by shifting out the fixed delay. Then a video app can put the sound straight back under the picture.
+- **To settle in Phase 5:** which file types it reads. The engine has no package for audio files.
+
+## D56: Open item, ONNX Runtime variants
+
+- **Date:** 2026-12-14
+- **The problem:** host apps often already use `onnxruntime-gpu` or `onnxruntime-directml`. They install into the same folder as `onnxruntime`, so two of them together break both (D12).
+- **Decision, by Ash:** plan install options instead of one fixed dependency.
+- **Options:** `dareda[cpu]`, `dareda[gpu]`, and `dareda[directml]`, or a check at import time with a clear error.
+- **Decide in Phase 5 or 7,** and test `dareda` with each variant.
+- **Then also change** the test that pins the run-time dependencies, and the offline install folder of D3.
+
+## D57: Open item, how others get Dareda
+
+- **Date:** 2026-12-14
+- **Options:** a wheel file, installing from the private GitHub repo, or a package index.
+- **Decide in Phase 7.** Publishing anywhere public waits for Ash's license review (D9).
+
 ## Notes for a possible future singing project
 
-**Low priority.** Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.
+**Low priority until Phase 7 is done,** then higher, because of the music videos (D54). Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.
 
 ### High notes drop out (from D21)
 

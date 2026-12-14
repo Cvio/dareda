@@ -21,7 +21,8 @@ The name is Japanese for "guess who?".
 
 - **A voice converter for conversation.** Your words stay the same, but the voice is someone else's. It is not a singing app.
 - **Offline and real time.** It works in small pieces of sound, so you hear the result a moment later.
-- **A Python package for other apps.** There is no window to click yet.
+- **Two parts.** This repo is the workshop, where we build and test. The `dareda` package is the product: other Python apps will install it, and use `import dareda`.
+- **No window to click yet.** A desktop app is planned.
 - **Built from Beatrice 2,** an open voice project. We call its code "the trainer".
 
 ## Status

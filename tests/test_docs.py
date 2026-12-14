@@ -37,7 +37,7 @@ SHORT_FOR = [
 # trainer download next to this repo.
 NOT_THERE_YET = re.compile(
     r"\.\./beatrice-trainer.*|models(/.*)?|dist|wheels|\.venv|app"
-    r"|examples(/dareda_demo\.py)?|dareda_demo\.py|my_voice\.wav|converted\.wav"
+    r"|examples(/dareda_demo\.py)?|dareda_demo\.py|(my_voice|converted|in|out)\.wav"
     r"|dareda-.*|assets/pretrained(/.*)?|~/\.claude/CLAUDE\.md"
 )
 

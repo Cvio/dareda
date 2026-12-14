@@ -15,6 +15,7 @@ We will build Dareda (だーれだ, Japanese for "guess who?"), a small engine t
 - **Phase 5b:** build a desktop app around the engine, with a menu of voices.
 - **Phase 6:** make it fast enough for real time.
 - **Phase 7:** pack it for offline use and prove it on a clean machine.
+- **After Phase 7:** high notes, for music videos.
 - **Risks:** what could go wrong, and the backup plan.
 - **Glossary:** every technical term in one place.
 
@@ -38,7 +39,8 @@ If one of these changes, the plan changes too.
 - **The trainer file is half-read.** I read the model part of `__main__.py` (about 100k of 171k characters). The export part, which names the model files, is in the rest. Phase 3 starts by reading it.
 - **Dareda is for conversation.** The host streams video, and people talk. Singing is not a goal (D37).
 - **Host apps use 48 kHz.** Most voice and video apps work at 48,000 samples per second. The engine needs 16 kHz in and gives 24 kHz out, so something must convert. Phase 5 decides who.
-- **The host app is Python.** Dareda ships as a Python package. A C library could be added later for non-Python apps.
+- **The host apps are Python.** Dareda ships as a Python package. A C library could be added later for non-Python apps.
+- **There are two users so far (D54).** Ash's video-streaming host converts live speech. A friend's app swaps faces in recorded music videos, and wants to swap the voices too.
 
 ## Phase 0: Set up the project
 
@@ -122,7 +124,7 @@ We build the Python engine that ships. The neural network parts run in ONNX Runt
 
 ## Phase 5: Build the doorway for host apps
 
-We give the engine one small, stable Python class that any Python app can use. The host app adds voice conversion with a few lines of code.
+We give the engine one small, stable Python class for live sound, and one function for recorded sound. A host app adds voice conversion with a few lines of code.
 
 ### What we build, and why
 
@@ -133,8 +135,12 @@ We give the engine one small, stable Python class that any Python app can use. T
   - `engine.latency` reports the total delay the host sees, in samples at the host's sample rate. It counts the model's 661 output samples, the wait to fill a frame, and the sample-rate converter (D47).
   - The docstring says how much silence pushes out the last sound when a stream ends (D48).
   - `engine.reset()` clears memory between sessions.
+- **`dareda.convert_file(input, output, voice=...)`, for recorded media (D55).** One call converts a whole file offline.
+  - It takes common sample rates.
+  - It shifts out the fixed delay, so the output lines up with the input. A video app can put the sound straight back under the picture.
 - **Type hints and docstrings.** Other developers can learn the class from their editor without reading the inside.
 - **A built-in sample-rate converter.** Our own small one in NumPy, so we don't add SciPy (about 40 MB).
+- **A good guest.** `dareda` runs inside other apps. It never changes global settings, never prints, and never opens sound devices.
 - **Why:** one small doorway is easy to learn, easy to test, and hard to break.
 
 Example host code:
@@ -142,7 +148,9 @@ Example host code:
 ```python
 import dareda
 engine = dareda.Engine("models/voice")
-out = engine.process(chunk)   # float32 array in, same size out
+out = engine.process(chunk)   # live: float32 array in, same size out
+
+dareda.convert_file("in.wav", "out.wav", voice="models/voice")   # recorded
 ```
 
 ### How we test it, and why that proves it works
@@ -150,6 +158,8 @@ out = engine.process(chunk)   # float32 array in, same size out
 - **Fixtures through the class.** Results through `dareda.Engine` match the Phase 4 fixtures. Proves nothing breaks at the boundary.
 - **Odd chunk sizes.** Including sizes smaller than one frame. Proves the engine's internal buffering works.
 - **Exact delay, end to end.** `engine.latency` is right to the sample, at every chunk size and at each host sample rate. The host syncs video to it.
+- **`convert_file` lines up.** At each common sample rate, the output is as long as the input, and a click comes out where it went in.
+- **Good guest test.** Global settings are the same before and after, and nothing is printed.
 - **Silence and resets.** Proves no leftover sound leaks between sessions.
 - **Two engines at once.** Proves they don't share memory by accident.
 - **Bad input.** A missing model folder raises a clear error message, not a crash.
@@ -167,6 +177,8 @@ out = engine.process(chunk)   # float32 array in, same size out
 | --- | --- | --- | --- |
 | Who converts the sample rate | The engine accepts 44.1 or 48 kHz and converts inside · the host must send 16 kHz | The engine converts inside | Host apps run at 48 kHz. Built-in conversion makes the engine one drop-in piece. It adds about 1 to 2 ms of delay. |
 | Sample format | float32 mono NumPy array · 16-bit integers · stereo | float32 mono | Matches what the model uses. The host can mix to mono first. |
+| ONNX Runtime variants (open, D56) | Install options such as `dareda[cpu]`, `dareda[gpu]`, and `dareda[directml]` · a check at import time with a clear error | Decide in Phase 5 or 7 | Many host apps already use the GPU or DirectML variant. Installing two variants together breaks both. Test `dareda` with each one. |
+| File types for `convert_file` (open, D55) | WAV only · more types | Decide in Phase 5 | Reading other types may need another package, and the engine has only two. |
 | Output size | Same count as input · whatever is ready | Same count as input | Simpler for host apps. It matches audio plug-in rules. |
 | Report input that is too loud (open, D35) | A counter · a flag | Decide in Phase 5 | Bad audio from the host should be visible, not silent. |
 | Skip silence in the attention memory (low priority, D39) | A setting · leave it as the trainer has it | Leave it | After a long pause, speech sounds match a little less well, but Ash could not hear it. |
@@ -289,11 +301,18 @@ We build the folder you copy by USB, plus a sample app that uses it. Then we pro
 | --- | --- | --- | --- |
 | Sample app style | Console · small window | Console | Fewer moving parts. It proves the engine, not a user interface. |
 | Demo audio library | `sounddevice` · `pyaudio` | `sounddevice` | Its install file includes the audio driver code, so it installs offline with no extra steps. |
+| How others get it (open, D57) | A wheel file · install from the private GitHub repo · a package index | Decide in Phase 7 | Publishing anywhere public waits for Ash's license review. |
 | Version numbers | None · engine and model versions | Both, shown at startup | When something sounds wrong, you can tell which build made it. |
+
+## After Phase 7: High notes
+
+Singing is still out of scope (D37). But the friend's music videos contain singing. So the parked notes about high notes move up the list after Phase 7.
+
+On our sung test clip, high notes cut in and out from about note 10. The measurements and ideas are at the end of [history/DECISIONS_FULL.md](history/DECISIONS_FULL.md).
 
 ## Risks
 
-Seven risks are worth watching. Each has a backup plan.
+These risks are worth watching. Each has a backup plan.
 
 | Risk | What could happen | Backup plan |
 | --- | --- | --- |
@@ -302,6 +321,7 @@ Seven risks are worth watching. Each has a backup plan.
 | Licenses are not reviewed yet | Something is shared before it was checked. | Ash checks [LICENSE_REVIEW.md](LICENSE_REVIEW.md) first. Nothing goes into `dist/` without asking Ash. |
 | ONNX export trouble | Causal attention or a sound-processing step won't export cleanly. | Rewrite that step with an explicit cache, or write it directly in NumPy. |
 | Python speed | Python's per-call overhead makes 10 ms chunks too slow. | Fewer, bigger ONNX calls. If still slow, 20 ms blocks at the cost of 10 ms more delay. |
+| Two ONNX Runtime variants in one app | Installing `dareda` breaks the host app's own models. | Never force one variant (D56). |
 | Precision across engines | ONNX Runtime and PyTorch never match exactly. | Compare with agreed tolerances, never exact equality. The limits are in D26. |
 | A real person's voice | A voice model of a real person gets shared by accident. | Keep voice models out of the repo and out of any shared folder. |
 

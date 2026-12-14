@@ -8,7 +8,7 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 ## Outline
 
 - **Open items:** what still needs a decision, and when.
-- **All decisions:** D1 to D53.
+- **All decisions:** one line each.
 - **Adding one:** where to write it.
 
 ## Open items
@@ -22,9 +22,13 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | Tell the host when its input is far too loud: a counter or a flag? | Phase 5 | D35 |
 | Skip silence in the attention memory (low priority) | Phase 5 | D39 |
 | Chunk size of the shipped engine | Phases 5 and 6 | D50 |
+| How `dareda` works with each ONNX Runtime variant, without forcing one | Phase 5 or 7 | D56 |
+| Which file types `dareda.convert_file` reads | Phase 5 | D55 |
+| How others get `dareda`: a wheel, the private repo, or a package index | Phase 7 | D57 |
 | Window toolkit for the desktop app. Tkinter is recommended. | Phase 5b | D51 |
 | Light pops in the live demo. The cause is not proven. | When Ash has a `--record` run | D52 |
 | Slight robotic tone (low priority) | When Ash has a trained voice | D46 |
+| High notes cut out on singing (after Phase 7) | When Phase 7 is done | D37 |
 | On speech, 23% of voiced frames are over 50 cents off the input pitch | No date | D22 |
 
 ## All decisions
@@ -67,7 +71,7 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D34 | Our pitch code leaves out a check that crashes on very loud audio. |
 | D35 | Open: report input that is far too loud. |
 | D36 | Slow tests are marked `slow`. One script runs all three Python versions. |
-| D37 | Dareda is for conversation, not singing. |
+| D37 | Dareda is for conversation, not singing. High notes move up the list after Phase 7. |
 | D38 | The 8 seconds of history were confirmed on speech. 4 seconds is a safe fallback. |
 | D39 | Long silence gets no special handling. The effect can be measured, not heard. |
 | D40 | A stream starts as if 60 ms of silence came first. This adds no delay. |
@@ -84,6 +88,10 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D51 | The desktop app is separate. The `dareda` package never has window code. |
 | D52 | Open: light pops in the live demo. |
 | D53 | History lives in `docs/history/`, and the other docs stay short. |
+| D54 | The repo is dev. The `dareda` package is prod, and a good guest in other apps. |
+| D55 | Phase 5 adds `dareda.convert_file` for recorded media, lined up with its input. |
+| D56 | Open: ONNX Runtime variants. `dareda` must not force one. |
+| D57 | Open: how others get `dareda`. Nothing public before the license review. |
 
 ## Adding one
 

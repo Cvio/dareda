@@ -7,7 +7,7 @@ Do the setup in the [README](../README.md) first.
 
 ## Outline
 
-- **Two versions of one model:** the slow reference and the engine.
+- **Dev and prod:** what ships, and what never does.
 - **Code map:** which file does what.
 - **Tests:** what they prove, and when to run which.
 - **How we work:** test first, in small steps.
@@ -15,7 +15,16 @@ Do the setup in the [README](../README.md) first.
 - **Traps:** what already cost us time.
 - **Where things are written down:** the other docs.
 
-## Two versions of one model
+## Dev and prod
+
+| | What it is | Who uses it |
+| --- | --- | --- |
+| **Dev** | This repo: tests, the PyTorch reference, the trainer copy, tools, and the live demo | Us |
+| **Prod** | The `dareda` package in `src/dareda/` | Other apps. They install it with pip, and use `import dareda`. |
+
+**Prod is a guest in other people's apps.** It never changes global settings, never prints, and never opens sound devices (D54).
+
+Both hold a version of the same model:
 
 | Version | Where | Job |
 | --- | --- | --- |
@@ -81,6 +90,7 @@ Sound goes through the reference in this order:
 
 - **Never edit `reference/upstream/`.** It is an untouched copy, and tests check its hashes.
 - **Never import PyTorch in `src/dareda/`.** A test checks this.
+- **Don't copy `convert()` into the engine.** It changes global settings on purpose, so that tests repeat exactly.
 - **The reference may import `dareda`.** `dareda` never imports the reference.
 - **Never loosen a tolerance** to make a test pass. The limits are in D26.
 - **No new package** without asking Ash. At run time, the engine uses only NumPy and ONNX Runtime.
