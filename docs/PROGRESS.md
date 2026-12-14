@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 8 are built: the whole model now streams, from samples to samples.
+Phases 0 and 1 are done. Phase 2, steps 1 to 9 are built: the whole model streams, and a live demo runs it in real time. Ash's listening check and the phase review are left.
 
 ## Outline
 
@@ -29,6 +29,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 8 are built: the whole model now st
 - **Phase 2, step 6 notes:** joining the features.
 - **Phase 2, step 7 notes:** the vocoder.
 - **Phase 2, step 8 notes:** the whole chain.
+- **Phase 2, step 9 notes:** the live demo.
 
 ## Phase 0 steps
 
@@ -138,8 +139,8 @@ This list may change as we learn more.
 | 5 | Pitch estimator | Done, understanding checked |
 | 6 | Feature alignment | Done, understanding checked |
 | 7 | Vocoder | Done, understanding checked |
-| 8 | The whole chain | Built, check questions open |
-| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Not started |
+| 8 | The whole chain | Done, understanding checked |
+| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Demo built. Listening check and review open. |
 
 ## Goal correction
 
@@ -296,3 +297,14 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Lesson:** measure a delay the way the host sees it, with chunks cut the way the host cuts them.
 - **Moved:** the 69-second test now runs through the new class. The largest error was 1.3e-6 in the first third and 1.4e-6 in the last (-12 semitones: 1.3e-6 and 1.7e-6).
 - **Chunks must be whole frames of 160 samples.** Smaller ones come in Phase 5.
+
+## Phase 2, step 9 notes
+
+- **Built:** `tools/live_demo.py`, and its loop in `reference/beatrice_ref/live.py`.
+- **Keeps up in real time:** yes, in 40 ms chunks. One minute on a real sound card had an RTF of 0.65, no drops, and no late chunks. It used a virtual audio cable, so it heard almost no sound.
+- **In 10 ms chunks it does not:** the RTF was 1.88, and about half of the input was dropped. The delay stayed small, as planned.
+- **Expected total delay:** about 160 ms. The readout can be 10 to 20 ms higher, because the sound card delivers in blocks.
+- **Found:** the trainer works out some weights again on every call. Preparing them once roughly halves the time in 10 ms chunks (D49).
+- **Found by breaking the code on purpose:** four holes in the loop's tests, now closed.
+- **Not tested yet:** a real microphone with a real voice. Only Ash can do that.
+- **On Ash's laptop:** Windows plays sound through the TV by default. So the demo needs `--headphones headset`.

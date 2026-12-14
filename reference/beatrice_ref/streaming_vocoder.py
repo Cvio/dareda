@@ -16,7 +16,7 @@ from typing import Any, NamedTuple
 import torch
 from dareda.noise import excitation, starting_phase
 
-from beatrice_ref.streaming import StackState, StreamingStack
+from beatrice_ref.streaming import FixedPointwiseConv, StackState, StreamingStack
 from beatrice_ref.vocoder import make_pulses
 
 HOP = 240  # Output samples in one 10 ms frame, at 24 kHz.
@@ -76,6 +76,9 @@ class StreamingVocoder:
         self.pulse_stack = StreamingStack(self.vocoder.ir_generator)
         self.noise_stack = StreamingStack(self.vocoder.aperiodicity_generator)
         self.filter_stack = StreamingStack(self.vocoder.post_filter_generator)
+        self.pulse_post = FixedPointwiseConv(self.vocoder.ir_generator_post)
+        self.noise_post = FixedPointwiseConv(self.vocoder.aperiodicity_generator_post)
+        self.filter_post = FixedPointwiseConv(self.vocoder.post_filter_generator_post)
         self.lookahead = self.prenet.lookahead
         self.delay_samples = self.lookahead * HOP + TRAINER_OFFSET + HELD_BACK
 
@@ -132,7 +135,7 @@ class StreamingVocoder:
         """Return the breathy noise of each frame: [batch, 240 * frames]."""
         vocoder = self.vocoder
         levels, noise_stack = self.noise_stack.step(x, state.noise_stack)
-        levels = vocoder.aperiodicity_generator_post(torch.nn.functional.silu(levels))
+        levels = self.noise_post(torch.nn.functional.silu(levels))
         levels = levels * vocoder.aperiodicity_scale
 
         # Same order as generate_noise(), trainer lines 1466 to 1491. Each window
@@ -172,7 +175,7 @@ class StreamingVocoder:
 
         # Same order as Vocoder.forward(), trainer lines 1962 to 1969.
         shapes, pulse_stack = self.pulse_stack.step(x, state.pulse_stack)
-        shapes = vocoder.ir_generator_post(torch.nn.functional.silu(shapes))
+        shapes = self.pulse_post(torch.nn.functional.silu(shapes))
         shapes = shapes * vocoder.ir_scale
         bins = PULSE_LENGTH // 2 + 1
         amp = shapes[:, :bins].exp()
@@ -225,7 +228,7 @@ class StreamingVocoder:
         vocoder = self.vocoder
         batch_size, _, frames = x.shape
         filters, filter_stack = self.filter_stack.step(x, state.filter_stack)
-        filters = vocoder.post_filter_generator_post(torch.nn.functional.silu(filters))
+        filters = self.filter_post(torch.nn.functional.silu(filters))
         filters = filters * vocoder.post_filter_scale
         filters[:, 0] += 1.0
         filters = filters.transpose(1, 2)  # [batch, frames, 512]

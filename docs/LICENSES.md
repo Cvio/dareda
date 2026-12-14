@@ -36,6 +36,7 @@ Checked on 2026-12-12, from each installed package's own license information.
 | `flatbuffers` | Needed by ONNX Runtime | Apache 2.0 | OK | OK |
 | `packaging` | Needed by ONNX Runtime | Apache 2.0 or BSD-2-Clause | OK | OK |
 | `protobuf` | Needed by ONNX Runtime | BSD-3-Clause | OK | OK |
+| `sounddevice` | Microphone and headphones for `tools/live_demo.py`. Dev-only, so it never ships. | MIT | NO | NO |
 
 ## Model files
 

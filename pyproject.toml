@@ -24,6 +24,8 @@ dev = [
     "pyworld",
     "tqdm",
     "tensorboard",
+    # Microphone and headphones, for tools/live_demo.py only (decision D42).
+    "sounddevice",
 ]
 
 # Use the CPU-only PyTorch build.

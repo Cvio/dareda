@@ -30,6 +30,44 @@ GRID_SHIFT = 120
 SILENT_START_FRAMES = 6
 
 
+def prepared_weight(layer: Any) -> torch.Tensor:
+    """Return a layer's final weights, worked out once before the stream starts.
+
+    The trainer works them out again on every call, with the same result. In 10 ms
+    chunks, that took about half of the whole model's time (decision D49).
+    """
+    trainer = load_trainer()
+    if isinstance(layer, (trainer.WSConv1d, trainer.WSLinear)):
+        return layer.standardized_weight()
+    return layer.weight
+
+
+class FixedLinear:
+    """The trainer's `nn.Linear` or `WSLinear`, with its weights prepared once."""
+
+    def __init__(self, linear: Any) -> None:
+        self.weight = prepared_weight(linear)
+        self.bias = linear.bias
+
+    def __call__(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.nn.functional.linear(x, self.weight, self.bias)
+
+
+class FixedPointwiseConv:
+    """A `WSConv1d` that looks at one frame at a time, with its weights prepared once.
+
+    It needs no past frames, so it has no state.
+    """
+
+    def __init__(self, conv: Any) -> None:
+        assert conv.kernel_size == (1,)
+        self.weight = prepared_weight(conv)
+        self.bias = conv.bias
+
+    def __call__(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.nn.functional.conv1d(x, self.weight, self.bias)
+
+
 class ConvState(NamedTuple):
     """What a causal convolution remembers between chunks."""
 
@@ -48,8 +86,7 @@ class StreamingConv:
     def __init__(self, conv: Any) -> None:
         # The model has no other strides or dilations, so they are not supported.
         assert conv.stride == (1,) and conv.dilation == (1,)
-        standardized = isinstance(conv, load_trainer().WSConv1d)
-        self.weight = conv.standardized_weight() if standardized else conv.weight
+        self.weight = prepared_weight(conv)
         self.bias = conv.bias
         self.groups = conv.groups
         self.channels = conv.in_channels
@@ -218,6 +255,8 @@ class StreamingBlock:
     ) -> None:
         self.block = block
         self.conv = StreamingConv(block.dwconv)
+        self.widen = FixedLinear(block.pwconv1)
+        self.narrow = FixedLinear(block.pwconv2)
         self.lookahead = self.conv.lookahead
         self.voice = voice
         self.self_attention = None
@@ -261,9 +300,9 @@ class StreamingBlock:
         x, conv_state = self.conv.step(x, state.conv)
         x = x.transpose(1, 2)
         x = block.norm(x)
-        x = block.pwconv1(x)
+        x = self.widen(x)
         x = torch.nn.functional.gelu(x, approximate="tanh")
-        x = block.pwconv2(x)
+        x = self.narrow(x)
         if not block.use_weight_standardization:
             x = x * block.gamma
         if block.enable_scaling:

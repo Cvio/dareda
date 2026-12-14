@@ -539,6 +539,35 @@ Two of its three voice heights were made by a tool.
     - The live demo (step 9) must do it when it stops.
 - **For Phase 5:** the engine's delay will be longer than 661, so it needs more silence. Document that number next to `engine.latency`.
 
+## D49: Weights are prepared once, before the stream starts
+
+- **Date:** 2026-12-14
+- **Decision, by Ash:** our streaming code works out each layer's final weights once, at the start. The trainer copy is not edited.
+- **What the trainer does:** some of its layers even out their weights again on every call. The weights never change, so the result is always the same. In 10 ms chunks, that took about half of the time.
+- **Two permanent tests:** the output is identical to the last bit with the trainer's own layers put back. And no weights are prepared while a stream runs.
+- **The shipped engine** never has this waste. The trainer's `dump()` already writes the prepared weights.
+
+## D50: How the live demo works
+
+- **Date:** 2026-12-14
+- **Decision, by Ash:** `tools/live_demo.py` converts 40 ms at a time. `--chunk-ms` changes it.
+- **This is a choice for the slow reference only.** The shipped engine's chunk size is still decided in Phases 5 and 6, and the target stays small.
+- **Speed of the reference,** on one CPU thread, with 8 s of history. *RTF* is processing time divided by audio length:
+
+| Chunk | RTF before D49 | RTF now |
+| --- | --- | --- |
+| 10 ms | 4.11 | 1.80 |
+| 20 ms | 2.30 | 1.07 |
+| 30 ms | 1.60 | 0.69 |
+| 40 ms | 1.18 | 0.62 |
+| 100 ms | 0.60 | 0.33 |
+
+- **Decision, by Ash:** when it falls behind, it drops the oldest audio that waits to be converted. It never drops converted audio. So the converter hears a sound with a short skip, and its memory stays in one line.
+- **When it drops:** once it is a whole chunk later than planned. Sound cards deliver in bursts, so less than that is normal.
+- **The planned delay** is one chunk, plus the time to convert it, plus 20 ms of safety. The demo measures its own speed at the start, and prints the expected total.
+- **The loop is tested without a sound card.** It lives in `reference/beatrice_ref/live.py`, and the tests give it a fake one with a fake clock.
+- **`sounddevice` is a dev-only package.** A test checks that `dareda` never needs it.
+
 ## Notes for a possible future singing project
 
 **Low priority.** Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.

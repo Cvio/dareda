@@ -10,6 +10,7 @@ from beatrice_ref.files import read_clip
 from beatrice_ref.pitch import nearest_in_table
 from beatrice_ref.streaming import HISTORY_FRAMES, SILENT_START_FRAMES
 from beatrice_ref.streaming_converter import StreamingConverter, stream_clip
+from beatrice_ref.upstream import load_trainer
 from matching import (
     CHUNK_SIZES,
     CLIPS_FOLDER,
@@ -178,6 +179,51 @@ def test_two_streams_do_not_mix(converters: dict[torch.dtype, Any]) -> None:
         ours = torch.cat(output, dim=1)[0, DELAY:]
         theirs = offline_audio(converter, sound, *voice)[0, : len(ours)]
         assert_matches("whole chain, two streams", ours, theirs)
+
+
+@torch.no_grad()
+def test_no_weights_are_prepared_during_a_stream(
+    converter: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layer = make_layer(converter, SETTINGS[0])
+
+    def too_late(_: Any) -> None:
+        raise AssertionError("weights were prepared during the stream")
+
+    trainer = load_trainer()
+    for kind in (trainer.WSConv1d, trainer.WSLinear):
+        monkeypatch.setattr(kind, "standardized_weight", too_late)
+    stream(layer, short_speech(10).float(), "2")
+
+
+@torch.no_grad()
+@pytest.mark.parametrize("chunks", ["1", "random"])
+def test_weights_prepared_once_give_identical_output(
+    chunks: str, converter: Any
+) -> None:
+    audio = short_speech(100).float()
+    layer = make_layer(converter, SETTINGS[0])
+    once = stream(layer, audio, chunks)
+
+    # Put back the trainer's own layers, which prepare their weights on every step.
+    swapped = 0
+    vocoder = layer.vocoder
+    for stack in (
+        layer.join.phone.backbone,
+        layer.join.pitch.backbone,
+        vocoder.prenet,
+        vocoder.pulse_stack,
+        vocoder.noise_stack,
+        vocoder.filter_stack,
+    ):
+        for block in stack.blocks.layers:
+            block.widen, block.narrow = block.block.pwconv1, block.block.pwconv2
+            swapped += isinstance(block.widen, load_trainer().WSLinear)
+    assert swapped > 0
+    vocoder.pulse_post = converter.vocoder.ir_generator_post
+    vocoder.noise_post = converter.vocoder.aperiodicity_generator_post
+    vocoder.filter_post = converter.vocoder.post_filter_generator_post
+    assert torch.equal(once, stream(layer, audio, chunks))
 
 
 @torch.no_grad()
