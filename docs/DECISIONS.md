@@ -313,6 +313,7 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **State:** the newest 80 samples. Each frame is recomputed from its 240 samples. Keeping leftovers for each layer would save only about 0.02 ms per frame.
 - **Delays are counted in samples:** `lookahead_samples` is 40. The host uses `engine.latency` to sync video, so the total must be exact.
 - **Worked out, not yet tested:** for any host chunk size, this part needs 200 samples (12.5 ms): 160 to collect a frame, plus 40. Without the shift it would be 320 (20 ms).
+- **For the whole chain, see D47.** Its frames start 40 samples early, so a host's 160-sample chunks end in the right place too.
 - **Checked in step 5:** energy needs 200 samples after a frame ends, and pitch needs 360. That is 1 and 2 whole frames more than the phone features' 40. So one shift serves all three.
 
 ## D33: Codebook tests, and an open question for Phase 4
@@ -466,6 +467,7 @@ Two of its three voice heights were made by a tool.
 - **It must report speed:** whether it keeps up in real time, and if not, how far behind it falls.
 - **No speed promise:** the reference is written to be correct, not fast. Speed is Phase 6's job, on the real engine.
 - **To ask in step 9:** it needs a package for the microphone and speakers, such as `sounddevice`. That would be a dev-only dependency.
+- **When it stops, it sends the silence of D48,** so the last sound is heard.
 - **Show the microphone level.** Ash's first recording peaked at only -48 dB, and it converted to rumble. His second peaked at -27 dB, and it converted well.
 
 ## D43: Deliberate change, a fixed table of pitches
@@ -502,6 +504,40 @@ Two of its three voice heights were made by a tool.
 - **It comes from the model, not from our streaming code.** Those files came from the offline reference, which matches the trainer. The one difference in sound is D10, the dropout we turn off.
 - **Recording level:** 24 dB louder made no noticeable difference on the second recording.
 - **To do when Ash has a trained voice model:** listen again. If it is easy, compare by ear with the official Beatrice VST on the same recording.
+
+## D47: The whole chain is 661 output samples late
+
+- **Date:** 2026-12-13
+- **Decision, by Ash:** keep the exact delay, 661 output samples at 24 kHz (27.54 ms). Don't pad it to a round number. At 48 kHz it is exactly 1,322 samples.
+- **What is in it:**
+
+| Part | Output samples | Time |
+| --- | --- | --- |
+| Features | 60 | 2.5 ms |
+| Vocoder, first stage | 480 | 20 ms |
+| Vocoder, final filter | 120 | 5 ms |
+| Held-back sample (D44) | 1 | 0.04 ms |
+| **Total** | **661** | **27.54 ms** |
+
+- **How we get it:** the model's frames start 40 samples before the host's chunks. A frame needs 40 samples from after its end, so now every chunk ends with exactly the last sample a frame needs.
+- **Mistake found by the test:** the first version lined the frames up with the chunks. Each result then waited for the next chunk, and the real delay was 841 samples (35.04 ms). Our early measurement had missed this wait, because it cut the chunks at 40 samples into a frame.
+- **What it changes:** streaming equals offline conversion of the same audio with 40 silent samples in front. Where the frames start is arbitrary in a live stream.
+- **It replaces the 120 silent samples of D32 for the whole chain.** `start()` runs one whole silent chunk instead: those 120, plus these 40. The parts still work as D32 says.
+- **For Phase 5, by Ash:** `engine.latency` is the total delay the host sees. It runs from an input sample going in to its converted sample coming out, at the host's sample rate. The host syncs video to that one number. It must include:
+    - these 661 samples,
+    - the wait to fill a frame,
+    - the sample-rate converter.
+- **Test it end to end in Phase 5,** to the sample, the same way as here.
+
+## D48: The caller sends silence to end a stream
+
+- **Date:** 2026-12-13
+- **Decision, by Ash:** there is no `finish()` method. When the input stops, the last 27.54 ms of sound is still inside. The caller sends silence to push it out.
+- **How much:** `flush_samples`, which is 480 input samples (30 ms). That is the delay, rounded up to whole frames. If the audio ends in the middle of a frame, fill that frame with silence first.
+- **Our tools do it automatically,** so nobody has to remember:
+    - `stream_clip()` and `tools/convert.py --streaming` add the silence and cut off the delay. The output lines up with the input, and nothing is missing.
+    - The live demo (step 9) must do it when it stops.
+- **For Phase 5:** the engine's delay will be longer than 661, so it needs more silence. Document that number next to `engine.latency`.
 
 ## Notes for a possible future singing project
 

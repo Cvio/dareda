@@ -1,27 +1,21 @@
 """The streaming vocoder matches the trainer's own vocoder."""
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Any
-from unittest import mock
 
-import numpy as np
 import pytest
 import torch
-from beatrice_ref.convert import convert, limited_history
-from beatrice_ref.files import read_clip
-from beatrice_ref.join import StreamingJoin
+from beatrice_ref.convert import limited_history
 from beatrice_ref.pitch import nearest_in_table
-from beatrice_ref.streaming import GRID_SHIFT, HISTORY_FRAMES
 from beatrice_ref.streaming_vocoder import StreamingVocoder
 from dareda.noise import Stream, noise
 from matching import (
     CHUNK_SIZES,
     CLIPS,
-    CLIPS_FOLDER,
     assert_matches,
     cut,
+    exact_math,
     load_clips,
+    our_noise,
 )
 
 HOP = 240  # Output samples in one 10 ms frame.
@@ -33,46 +27,18 @@ pytestmark = pytest.mark.usefixtures("one_thread")
 Inputs = tuple[torch.Tensor, torch.Tensor]
 
 
-@contextmanager
-def exact_math(dtype: torch.dtype) -> Iterator[None]:
-    """Let the trainer's code run in `dtype` from start to end.
-
-    The trainer turns its signals into float32 before the final filter. In float64
-    that would hide any error below 1e-7. So here, `x.float()` means `x.double()`.
-    """
-    if dtype == torch.float32:
-        yield
-        return
-    torch.set_default_dtype(dtype)
-    try:
-        with mock.patch.object(torch.Tensor, "float", torch.Tensor.double):
-            yield
-    finally:
-        torch.set_default_dtype(torch.float32)
-
-
 def offline_vocoder(
     converter: Any, inputs: Inputs, speaker: int, seed: int = 0
 ) -> torch.Tensor:
     """Run the trainer's untouched vocoder with our noise. Returns [batch, samples]."""
     features, pitch = inputs
     batch_size, _, frames = features.shape
-    # The trainer draws its starting phase first, then its breathy noise.
-    draws = [
-        noise(seed, Stream.PHASE, start=0, count=1),
-        noise(seed, Stream.APERIODIC, start=0, count=(frames + 1) * HOP),
-    ]
-
-    def rand(*_: Any, **__: Any) -> torch.Tensor:
-        values = torch.from_numpy(draws.pop(0)).to(features.dtype)
-        return values.repeat(batch_size, 1).squeeze(1)
-
     weights = converter.key_value_speaker_embedding.weight[speaker]
     voice = weights.view(1, 384, 128).expand(batch_size, -1, -1)
-    with exact_math(features.dtype), mock.patch.object(torch, "rand", rand):
+    dtype = features.dtype
+    with exact_math(dtype), our_noise(seed, frames, batch_size, dtype):
         # The trainer changes its inputs, so it gets copies.
         output, _ = converter.vocoder(features.clone(), pitch.clone(), voice)
-    assert draws == []
     assert output.dtype == features.dtype
     return output[:, 0]
 
@@ -268,52 +234,3 @@ def test_two_streams_do_not_mix(
         offline = offline_vocoder(converter, inputs, speaker, seed)
         ours = torch.cat(output, dim=1)
         check("vocoder, two streams", ours, layers[0].delay_samples, offline)
-
-
-@pytest.mark.slow
-@torch.no_grad()
-@pytest.mark.parametrize("pitch_shift", [12.0, -12.0])
-def test_a_long_stream_matches_as_well_at_the_end_as_at_the_start(
-    pitch_shift: float, converter: Any
-) -> None:
-    """Stream over 60 seconds of speech, from audio samples to audio samples."""
-    names = ["speech", "low_speech", "speech_pause_speech"]
-    clips = [read_clip(CLIPS_FOLDER / f"{name}.wav") for name in names]
-    once = np.concatenate([clip[: len(clip) // 160 * 160] for clip in clips])
-    audio = np.tile(once, 3)
-    assert len(audio) >= 60 * 16000
-    offline = convert(
-        converter,
-        audio,
-        seed=0,
-        history_frames=HISTORY_FRAMES,
-        pitch_shift=pitch_shift,
-        silent_start=True,
-    )
-
-    join = StreamingJoin(converter, speaker=0, pitch_shift=pitch_shift)
-    layer = StreamingVocoder(converter, speaker=0, seed=0)
-    joined, join_state = join.start(batch_size=1)
-    state = layer.initial_state(batch_size=1, warm_up=join.lookahead)
-    _, state = layer.step(joined.features, joined.pitch, state)
-    outputs = []
-    grid = np.zeros(GRID_SHIFT, dtype=np.float32)
-    shifted = np.concatenate([grid, audio])[: len(audio)]
-    for chunk in cut(torch.from_numpy(shifted)[None, None], [7 * 160, 160, 20 * 160]):
-        joined, join_state = join.step(chunk, join_state)
-        output, state = layer.step(joined.features, joined.pitch, state)
-        outputs.append(output)
-
-    late = join.lookahead * HOP + layer.delay_samples
-    ours = torch.cat(outputs, dim=1)[0, late:]
-    theirs = torch.from_numpy(offline)[: len(ours)]
-    assert_matches("whole chain, 60 s", ours, theirs)
-    # The same speech comes back every third, so each third is as hard as the others.
-    # An error that grows with time would make the last one much worse.
-    third = len(once) // 160 * HOP
-    first, _, last = [
-        (ours - theirs)[i * third : (i + 1) * third].abs().max().item()
-        for i in range(3)
-    ]
-    print(f"largest error: first third {first:.1e}, last third {last:.1e}")
-    assert last < 3 * first

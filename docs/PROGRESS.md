@@ -2,7 +2,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 7 are built: every part of the model now streams.
+Phases 0 and 1 are done. Phase 2, steps 1 to 8 are built: the whole model now streams, from samples to samples.
 
 ## Outline
 
@@ -28,6 +28,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 7 are built: every part of the mode
 - **Phase 2, step 5 notes:** the pitch estimator.
 - **Phase 2, step 6 notes:** joining the features.
 - **Phase 2, step 7 notes:** the vocoder.
+- **Phase 2, step 8 notes:** the whole chain.
 
 ## Phase 0 steps
 
@@ -136,8 +137,8 @@ This list may change as we learn more.
 | 4 | Phone extractor | Done, understanding checked |
 | 5 | Pitch estimator | Done, understanding checked |
 | 6 | Feature alignment | Done, understanding checked |
-| 7 | Vocoder | Built, tests pass |
-| 8 | The whole chain | Not started |
+| 7 | Vocoder | Done, understanding checked |
+| 8 | The whole chain | Built, check questions open |
 | 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Not started |
 
 ## Goal correction
@@ -178,7 +179,8 @@ The largest difference seen between streaming and offline. The limits are in D26
 | Vocoder pitch in Hz (real) | Float32 only | 0 | Must be identical (D43) | Identical |
 | Vocoder, features in (real) | 3.2e-15 | 4.0e-6 | 4.2e-5 | 116 dB |
 | Vocoder, first 10 frames (real) | 2.0e-15 | 5.1e-8 | 2.4e-7 | 97 dB |
-| Whole chain, 69 s of speech (real) | Float32 only so far | 4.4e-6 | 5.6e-5 | 115 dB |
+| Whole chain, samples to samples (real) | 3.7e-15 | 3.1e-6 | 3.2e-5 | 107 dB |
+| Whole chain, 69 s of speech (real) | Float32 only | 1.9e-6 | 4.6e-5 | 120 dB |
 
 Each row compares with its own limit, because the loudest value differs. Rows marked "real" use the real weights and inputs from real conversions. The others use random weights.
 
@@ -283,3 +285,14 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Lesson:** a batch can hide what one stream does. Test one stream alone, in the smallest chunks.
 - **For Phase 4:** check that the engine also handles a chunk without marks.
 - **Heard by Ash:** his own voice converts well, with a slight robotic tone (D46).
+
+## Phase 2, step 8 notes
+
+- **Built:** `StreamingConverter` in `reference/beatrice_ref/streaming_converter.py`. 16 kHz samples go in, and 24 kHz samples come out.
+- **Built:** `stream_clip()`, and `tools/convert.py --streaming`. Both stream a whole file, and add the silence at the end by themselves (D48).
+- **Tested against the trainer's untouched model,** at every chunk size, in float64 and float32, with four mixes of voice and shifts. This closes the float64 note from step 5.
+- **Delay:** exactly 661 output samples. One sample more or less does not match (D47).
+- **Mistake found by the test:** the first version was 841 samples late. Every part was right, but the chunks ended in the wrong place.
+- **Lesson:** measure a delay the way the host sees it, with chunks cut the way the host cuts them.
+- **Moved:** the 69-second test now runs through the new class. The largest error was 1.3e-6 in the first third and 1.4e-6 in the last (-12 semitones: 1.3e-6 and 1.7e-6).
+- **Chunks must be whole frames of 160 samples.** Smaller ones come in Phase 5.

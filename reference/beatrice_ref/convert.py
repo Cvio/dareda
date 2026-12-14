@@ -58,7 +58,7 @@ def convert(
     phone_extractor = converter.frozen_modules["phone_extractor"]
     with (
         torch.inference_mode(),
-        _repeatable_math(),
+        repeatable_math(),
         _noise_by_position(seed, pitch_from_table=silent_start),
         limited_history(phone_extractor.backbone, history_frames),
     ):
@@ -111,7 +111,7 @@ def limited_history(stack: Any, frames: int | None) -> Iterator[None]:
 
 
 @contextmanager
-def _repeatable_math() -> Iterator[None]:
+def repeatable_math() -> Iterator[None]:
     """Make PyTorch round the same way every time on this machine.
 
     Three things change the order of PyTorch's additions, and so the rounding:

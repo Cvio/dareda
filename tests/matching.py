@@ -2,12 +2,15 @@
 
 import math
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
+from unittest import mock
 
 import numpy as np
 import torch
 from beatrice_ref.files import read_clip
+from dareda.noise import Stream, noise
 
 # Cut sizes in frames. The last one is a fixed list of random sizes.
 CHUNK_SIZES = {
@@ -39,6 +42,44 @@ def load_clips(dtype: torch.dtype) -> tuple[torch.Tensor, list[int]]:
     for row, clip, count in zip(batch, clips, frames, strict=True):
         row[0, : count * 160] = clip[: count * 160]
     return batch, frames
+
+
+@contextmanager
+def exact_math(dtype: torch.dtype) -> Iterator[None]:
+    """Let the trainer's code run in `dtype` from start to end.
+
+    The trainer turns its signals into float32 before the final filter. In float64
+    that would hide any error below 1e-7. So here, `x.float()` means `x.double()`.
+    """
+    if dtype == torch.float32:
+        yield
+        return
+    torch.set_default_dtype(dtype)
+    try:
+        with mock.patch.object(torch.Tensor, "float", torch.Tensor.double):
+            yield
+    finally:
+        torch.set_default_dtype(torch.float32)
+
+
+@contextmanager
+def our_noise(
+    seed: int, frames: int, batch_size: int, dtype: torch.dtype
+) -> Iterator[None]:
+    """Give the trainer's untouched vocoder our noise instead of `torch.rand`."""
+    # The trainer draws its starting phase first, then its breathy noise.
+    draws = [
+        noise(seed, Stream.PHASE, start=0, count=1),
+        noise(seed, Stream.APERIODIC, start=0, count=(frames + 1) * 240),
+    ]
+
+    def rand(*_: Any, **__: Any) -> torch.Tensor:
+        values = torch.from_numpy(draws.pop(0)).to(dtype)
+        return values.repeat(batch_size, 1).squeeze(1)
+
+    with mock.patch.object(torch, "rand", rand):
+        yield
+    assert draws == []
 
 
 def real_stacks(converter: Any) -> dict[str, Any]:

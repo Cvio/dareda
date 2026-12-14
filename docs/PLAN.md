@@ -230,7 +230,8 @@ We give the engine one small, stable Python class that any Python app can use. T
   - `dareda.Engine(model_folder, sample_rate=48000)` starts an engine.
   - `engine.process(chunk)` converts a float32 NumPy array. The same number of samples come out as went in, after a fixed delay.
   - `set_speaker`, `set_pitch_shift`, and `set_formant_shift` change the voice. *Formant* is the "shape" of a voice that makes it sound bigger or smaller, separate from pitch.
-  - `engine.latency` reports the fixed delay, in samples.
+  - `engine.latency` reports the total delay the host sees, in samples at the host's sample rate. It counts the model's 661 output samples, the wait to fill a frame, and the sample-rate converter (D47).
+  - The docstring says how much silence pushes out the last sound when a stream ends (D48).
   - `engine.reset()` clears memory between sessions.
 - **Type hints and docstrings.** Other developers can learn the class from their editor without reading the inside.
 - **A built-in sample-rate converter.** Our own small one in NumPy, so we don't add SciPy (about 40 MB).
@@ -248,6 +249,7 @@ out = engine.process(chunk)   # float32 array in, same size out
 
 - **Fixtures through the class.** Results through `dareda.Engine` match the Phase 4 fixtures. Proves nothing breaks at the boundary.
 - **Odd chunk sizes.** Including sizes smaller than one frame. Proves the engine's internal buffering works.
+- **Exact delay, end to end.** `engine.latency` is right to the sample, at every chunk size and at each host sample rate. The host syncs video to it.
 - **Silence and resets.** Proves no leftover sound leaks between sessions.
 - **Two engines at once.** Proves they don't share memory by accident.
 - **Bad input.** A missing model folder raises a clear error message, not a crash.

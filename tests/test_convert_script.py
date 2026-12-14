@@ -15,6 +15,7 @@ import pytest
 import soundfile
 import torch
 from beatrice_ref.convert import convert
+from beatrice_ref.streaming_converter import stream_clip
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEECH = ROOT / "tests" / "fixtures" / "clips" / "speech.wav"
@@ -68,6 +69,23 @@ def test_script_output_is_identical_on_the_first_and_last_cpu_core(
     assert record["seed"] == 5
     assert record["torch"] == torch.__version__
     assert record["cpu"]
+
+
+@pytest.mark.slow
+def test_script_can_stream_and_loses_nothing_at_the_end(
+    converter: Any, tmp_path: Path
+) -> None:
+    speech = soundfile.read(SPEECH, dtype="float32")[0][8000:16100]
+    input_file, output_file = tmp_path / "input.wav", tmp_path / "converted.wav"
+    soundfile.write(input_file, speech, 16000, subtype="FLOAT")
+    result = run_script(input_file, output_file, "--seed", 5, "--streaming")
+    assert result.returncode == 0, result.stderr
+
+    written, sample_rate = soundfile.read(output_file, dtype="float32")
+    assert sample_rate == 24000
+    assert len(written) == len(speech) * 3 // 2
+    np.testing.assert_array_equal(written, stream_clip(converter, speech, seed=5))
+    assert json.loads((tmp_path / "converted.json").read_text())["streaming"] is True
 
 
 @pytest.mark.parametrize(("sample_rate", "channels"), [(48000, 1), (16000, 2)])

@@ -25,7 +25,9 @@ def read_clip(file: Path) -> np.ndarray:
     return audio[:, 0]
 
 
-def write_record(output_file: Path, input_file: Path, seed: int) -> None:
+def write_record(
+    output_file: Path, input_file: Path, seed: int, streaming: bool = False
+) -> None:
     """Write a JSON file next to the output, saying how the output was made.
 
     Another CPU or PyTorch version can round differently. When two outputs differ,
@@ -40,6 +42,8 @@ def write_record(output_file: Path, input_file: Path, seed: int) -> None:
         "cpu": _cpu_model(),
         "cpu_instructions": torch.backends.cpu.get_cpu_capability(),
     }
+    if streaming:
+        record["streaming"] = True
     text = json.dumps(record, indent=2) + "\n"
     output_file.with_suffix(".json").write_text(text, encoding="utf-8", newline="\n")
 
