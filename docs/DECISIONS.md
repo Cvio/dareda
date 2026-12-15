@@ -39,7 +39,7 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D2 | It supports Python 3.11, 3.12, and 3.13. We develop on 3.12. The host uses 3.11. |
 | D3 | It ships as a folder with all install files inside, so it installs offline. |
 | D4 | Host apps use one class, `dareda.Engine`, with float32 mono NumPy arrays. |
-| D5 | The trainer is cloned without its large files. We fetch only the three model files. |
+| D5 | We download only the three model files we need, with `tools/fetch_models.py`. |
 | D6 | We keep five small trainer files in `reference/upstream/`. |
 | D7 | The dev packages are the ones the trainer imports. PyTorch is the CPU build. |
 | D8 | The trainer is loaded only through `load_trainer()`. |

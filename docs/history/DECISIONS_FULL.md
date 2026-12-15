@@ -44,6 +44,7 @@ This log records each project choice, the reason, and the measurements behind it
 - **Date:** 2026-12-12
 - **Decision:** clone the trainer without its large files. Fetch the three pretrained models (about 175 MB) when a step needs them.
 - **Why:** nothing in Phase 0, step 2 uses them. The rest of the 456 MB is mostly training audio.
+- **Changed on 2026-12-14:** a fresh clone had no models, and nothing said where to get them. `tools/fetch_models.py` now downloads the three files straight from the pinned commit, and checks their hashes. Cloning the trainer is no longer needed, because its code is in `reference/upstream/`.
 
 ## D6: Trainer files we keep
 

@@ -9,7 +9,7 @@ This page takes you from an empty Windows PC to a converted voice.
 
 - **What Dareda is:** what it does, and what it doesn't.
 - **Status:** what works today.
-- **Setup:** six steps, about 30 minutes. Most of it is waiting for downloads.
+- **Quick start:** six steps, about 10 minutes, from an empty PC to a converted clip.
 - **Use it:** convert a file, or hear yourself live.
 - **If something goes wrong:** the common problems.
 - **Privacy and licenses:** what stays on your computer.
@@ -43,15 +43,17 @@ Updated at the end of every phase. Last update: 2026-12-14.
 
 **What works today:** a slow development version converts files and live speech. The fast engine that will ship does not convert anything yet.
 
-## Setup
+## Quick start
 
-You need Windows 10 or 11, about 10 GB of free space, internet for the downloads, and access to the private GitHub repo `Cvio/dareda`.
+From an empty Windows PC to a converted voice in about 10 minutes. Most of it is waiting for downloads.
 
-Do the steps in order. Each one says how to know that it worked.
+You need Windows 10 or 11, about 5 GB of free space, internet for the setup, and access to the private GitHub repo `Cvio/dareda`.
+
+Do the steps in order. Each one shows what you should see.
 
 ### Step 1: Install Git and uv
 
-*Git* downloads the code and keeps its history. *uv* installs Python and every package for you, so you don't need to install Python yourself.
+*Git* downloads the code. *uv* installs Python and every package for you, so you don't need to install Python yourself.
 
 Open **PowerShell** from the Start menu, and run these two lines:
 
@@ -60,15 +62,14 @@ winget install --id Git.Git -e
 winget install --id astral-sh.uv -e
 ```
 
-Now close PowerShell, and open **Git Bash** from the Start menu. Use Git Bash for everything from here on.
+Now close PowerShell, and open **Git Bash** from the Start menu. Use Git Bash for everything from here on. Check that both are there:
 
 ```bash
 git --version
-git lfs version
 uv --version
 ```
 
-**It worked if** you see three version numbers.
+**You should see** two version numbers, such as `git version 2.47.1.windows.1` and `uv 0.9.18`. Yours may be newer.
 
 ### Step 2: Get the code
 
@@ -79,64 +80,65 @@ git clone https://github.com/Cvio/dareda.git
 cd dareda
 ```
 
-**It worked if** `ls` shows `README.md`.
-
-Stay in this `dareda` folder for all of the next steps.
+**You should see** `Cloning into 'dareda'...` and then `done`. Stay in this `dareda` folder for all of the next steps.
 
 ### Step 3: Install Python and the packages
 
 ```bash
 uv sync
-```
-
-This makes a folder named `.venv` with the right Python and every package. It downloads several hundred MB the first time.
-
-**It worked if** this prints `0.1.0`:
-
-```bash
 uv run python -c "import dareda; print(dareda.__version__)"
 ```
 
+The first line makes a folder named `.venv` with the right Python and every package. It downloads several hundred MB.
+
+**You should see** `0.1.0` on the last line.
+
 `uv run` means "run this with the project's own Python". Put it before every Python command.
 
-### Step 4: Get the trainer
-
-The trained model files live in the trainer's own repo. We always use one exact version of it, called the *pinned commit*. The trainer goes next to our folder, never inside it.
-
-The first two lines tell Git not to download the large files yet.
+### Step 4: Get the model files
 
 ```bash
-git lfs install
-export GIT_LFS_SKIP_SMUDGE=1
-git clone --no-checkout -c core.autocrlf=false https://huggingface.co/fierce-cats/beatrice-trainer ../beatrice-trainer
-git -C ../beatrice-trainer checkout f34836de014b86956096878aecb8d3b17feaaa0b
+uv run python tools/fetch_models.py
 ```
 
-**It worked if** the last line says `HEAD is now at f34836d`. A long note about a "detached HEAD" is normal.
+This downloads three trained model files, about 175 MB, into `models/pretrained/`. It checks each one against its published *hash*: a short code made from the file, which changes if one byte is wrong.
 
-### Step 5: Get the model files
+**You should see:**
 
-This downloads only the three files we need, about 175 MB, and copies them into our folder.
+```text
+Model files from the trainer, commit f34836d:
+  122_checkpoint_03000000.pt ... downloaded, hash OK
+  104_3_checkpoint_00300000.pt ... downloaded, hash OK
+  151_checkpoint_libritts_r_200_02750000.pt.gz ... downloaded, hash OK
+All 3 files are in ...\dareda\models\pretrained
+```
+
+Run it again any time. Files that are already right say `already there`.
+
+### Step 5: Convert a sample clip
 
 ```bash
-git -C ../beatrice-trainer lfs pull --include "assets/pretrained/*"
-mkdir -p models/pretrained
-cp ../beatrice-trainer/assets/pretrained/* models/pretrained/
+uv run python tools/convert.py tests/fixtures/clips/speech.wav converted.wav
 ```
 
-Git ignores the `models` folder, so you can't commit these files by accident.
+**You should see**, after about 15 seconds:
 
-### Step 6: Check the files
+```text
+Wrote converted.wav: 5.6 seconds of sound.
+```
 
-A *hash* is a short code made from a file. If one byte is wrong, the code is different. This checks the trainer copy and the three model files against their published hashes.
+Two warnings about `torchaudio` and `weight_norm` may come first. They come from packages we use, and you can ignore them.
+
+### Step 6: Listen
 
 ```bash
-uv run pytest tests/rules/test_upstream_copy.py tests/offline/test_pretrained_models.py -m "not slow"
+start tests/fixtures/clips/speech.wav
+start converted.wav
 ```
 
-**It worked if** the last line says `passed`, and does not say `skipped`. If it says `skipped`, the model files are not in `models/pretrained/`. Go back to step 5.
+The first is the original speaker. The second is the same words in another voice. That's it: Dareda works on your PC.
 
-That's it. You're ready.
+**Next:** convert your own voice, or hear yourself live. See "Use it" below.
 
 ## Use it
 
@@ -174,21 +176,14 @@ uv run python tools/convert.py my_voice.wav converted.wav
 
 Add `--streaming` to convert it in small pieces, as the live demo does. The result sounds the same.
 
-No recording yet? Use a test clip:
-
-```bash
-uv run python tools/convert.py tests/fixtures/clips/speech.wav converted.wav
-```
-
 ## If something goes wrong
 
 | Problem | What to do |
 | --- | --- |
-| `uv` or `git lfs` is "not found" | Close Git Bash and open it again. If that doesn't help, repeat step 1. |
+| `uv` is "not found" | Close Git Bash and open it again. If that doesn't help, repeat step 1. |
 | `Repository not found` when cloning | Your GitHub account has no access yet. Ask Ash. |
-| Tests say `skipped` | The model files are missing. Repeat step 5. |
-| A hash test fails | A download was cut off. Delete `models/pretrained/`, then repeat step 5. |
-| The model files are tiny, about 130 bytes | Git LFS skipped them. Repeat step 5, starting with the `lfs pull` line. |
+| `fetch_models.py` says `FAILED` | Check your internet, then run it again. It only downloads what is missing or wrong. |
+| Tests say `skipped`, or a tool can't find a model file | The model files are missing. Repeat step 4. |
 | The demo says several devices match | Use the number from `--list-devices` instead of the name. |
 | You hear an echo that gets louder | The sound comes out of speakers. Press Ctrl+C, and choose your headphones. |
 | You hear nothing | Look at the level in the demo. If it stays at -120 dB, it is the wrong microphone, or Windows blocks it: Settings, Privacy & security, Microphone. |

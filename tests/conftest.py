@@ -16,7 +16,9 @@ from matching import CLIPS_FOLDER, largest_errors, pick_margins, real_stacks
 def converter() -> Any:
     """The trainer's model with its real weights, loaded once for all tests."""
     if not PRETRAINED_FOLDER.is_dir():
-        pytest.skip("models/pretrained/ is missing. CLAUDE.md says how to get it.")
+        pytest.skip(
+            "models/pretrained/ is missing. Run: uv run python tools/fetch_models.py"
+        )
     return load_converter(PRETRAINED_FOLDER)
 
 

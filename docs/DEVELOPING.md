@@ -54,13 +54,14 @@ Sound goes through the reference in this order:
 | `pitch.py` | Our copy of the trainer's pitch features, and the table of pitches |
 | `live.py` | The live demo's loop, without a sound card |
 | `load_model.py` | Loads the model files |
+| `model_files.py` | The names and hashes of the three model files, without PyTorch |
 | `upstream.py` | Loads the trainer's code |
 | `files.py` | Reads clips, and writes records |
 
 | Other folders | What is in them |
 | --- | --- |
 | `src/dareda/` | The shipped package. `noise.py` gives the same noise for the same position, every time. |
-| `tools/` | Scripts that you run |
+| `tools/` | Scripts that you run. `fetch_models.py` downloads the model files. |
 | `tests/` | The tests, in four folders: `rules/` (docs, licenses, hashes, Git, no PyTorch), `offline/` (whole clips), `streaming/` (small pieces), and `live/` (the live demo). `matching.py` holds the "streaming matches offline" check. |
 | `tests/fixtures/` | Five test clips, and their saved conversions |
 | `models/` | Your local model files and recordings. Git ignores it. |

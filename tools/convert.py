@@ -41,6 +41,8 @@ def main() -> None:
     write_record(
         arguments.output, arguments.input, arguments.seed, arguments.streaming
     )
+    seconds = len(converted) / OUTPUT_SAMPLE_RATE
+    print(f"Wrote {arguments.output}: {seconds:.1f} seconds of sound.")
 
 
 if __name__ == "__main__":

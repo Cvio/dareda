@@ -27,6 +27,7 @@ SHORT_FOR = [
     "docs",
     "src/dareda",
     "tests",
+    "tools",
     "tests/fixtures/clips",
     "reference/beatrice_ref",
     "reference/upstream",

@@ -86,6 +86,8 @@ def test_script_can_stream_and_loses_nothing_at_the_end(
     assert len(written) == len(speech) * 3 // 2
     np.testing.assert_array_equal(written, stream_clip(converter, speech, seed=5))
     assert json.loads((tmp_path / "converted.json").read_text())["streaming"] is True
+    # A newcomer sees that it worked, and where the file went.
+    assert result.stdout == f"Wrote {output_file}: 0.5 seconds of sound.\n"
 
 
 @pytest.mark.parametrize(("sample_rate", "channels"), [(48000, 1), (16000, 2)])
