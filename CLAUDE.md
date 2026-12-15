@@ -25,6 +25,8 @@ Ash's working style and writing format live in his user-level file, `~/.claude/C
 | Document | When |
 | --- | --- |
 | `docs/DEVELOPING.md` | Every session: the code map, test commands, and traps |
+| `docs/HOW_IT_WORKS.md` | To explain the model to Ash or a newcomer |
+| `docs/COMMANDS.md` | Before running or changing a script. Remake it with `tools/make_commands_doc.py`. |
 | `docs/PLAN.md` | At the start of each phase |
 | `docs/DECISIONS.md` | Before changing a choice. It also lists the open items. |
 | `docs/LICENSE_REVIEW.md` | Before adding a package, a model file, or audio |

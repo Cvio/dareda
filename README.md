@@ -164,7 +164,7 @@ Press Enter to start, and talk. Press Ctrl+C to stop.
 - **You hear yourself about 160 ms late.** That is normal for now.
 - **Each run saves a summary** in `models/listening/`. It says if any sound came late or was dropped.
 - **Add `--record`** to also save your voice, what you heard, and the same speech converted offline.
-- **Add `--speaker 100`** for another voice. `--help` shows all settings.
+- **Add `--speaker 100`** for another voice. `--help` shows all settings. [docs/COMMANDS.md](docs/COMMANDS.md) lists them for every script.
 
 ### Convert a file
 
@@ -199,6 +199,7 @@ Add `--streaming` to convert it in small pieces, as the live demo does. The resu
 | Document | What it tells you |
 | --- | --- |
 | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | The parts of the model, streaming, and the delay, with a picture |
+| [docs/COMMANDS.md](docs/COMMANDS.md) | Every script, with all its arguments |
 | [docs/DEVELOPING.md](docs/DEVELOPING.md) | Start here to change the code: what each file does, and how to run the tests |
 | [docs/PLAN.md](docs/PLAN.md) | What we build next, and a word list |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Every choice in one line, and what is still open |
