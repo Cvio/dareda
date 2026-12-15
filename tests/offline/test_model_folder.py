@@ -1,0 +1,98 @@
+"""Tests that dareda reads the model files the trainer writes (Phase 3, D59, D60)."""
+
+from pathlib import Path
+from typing import Any, NamedTuple
+from unittest import mock
+
+import numpy as np
+import pytest
+import torch
+from beatrice_ref.model_files import PHONE_EXTRACTOR_FILE, PRETRAINED_FOLDER
+from beatrice_ref.upstream import load_trainer
+from dareda.model_folder import read_phone_extractor
+
+pytestmark = pytest.mark.skipif(
+    not PRETRAINED_FOLDER.is_dir(),
+    reason="models/pretrained/ is missing. Run: uv run python tools/fetch_models.py",
+)
+
+
+class Export(NamedTuple):
+    path: Path
+    written: list[np.ndarray]
+    model: Any
+
+
+def export_phone_extractor(folder: Path) -> Export:
+    """Write phone_extractor.bin the way the trainer's export does.
+
+    Also return the model, and every array the trainer wrote, in order. They are
+    recorded as the trainer's own `dump_params` writes them, so they don't depend on
+    our reader.
+    """
+    trainer: Any = load_trainer()
+    model = trainer.PhoneExtractor()
+    checkpoint = torch.load(PRETRAINED_FOLDER / PHONE_EXTRACTOR_FILE, weights_only=True)
+    model.load_state_dict(checkpoint["phone_extractor"])
+    # The same steps as the trainer's export, near line 4,436 of its __main__.py.
+    model.remove_weight_norm()
+    model.merge_weights()
+    model.half()
+
+    written: list[np.ndarray] = []
+    write = trainer.dump_params
+
+    def record_and_write(params: torch.Tensor | None, f: Any) -> None:
+        if params is not None:
+            written.append(params.detach().numpy().copy())
+        write(params, f)
+
+    path = folder / "phone_extractor.bin"
+    with mock.patch.object(trainer, "dump_params", record_and_write):
+        model.dump(path)
+    return Export(path, written, model)
+
+
+@pytest.fixture(scope="module")
+def exported(tmp_path_factory: pytest.TempPathFactory) -> Export:
+    return export_phone_extractor(tmp_path_factory.mktemp("paraphernalia"))
+
+
+def same_bits(ours: np.ndarray, theirs: np.ndarray) -> bool:
+    """Compare the raw 16-bit patterns, not the values."""
+    return np.array_equal(ours.view(np.uint16), theirs.view(np.uint16))
+
+
+def test_phone_extractor_file_reads_back_exactly(exported: Export) -> None:
+    path, written, _ = exported
+    weights = read_phone_extractor(path)
+
+    assert len(written) > 100  # The recorder saw the whole model.
+    assert [w.shape for w in weights.values()] == [a.shape for a in written]
+    for (name, ours), theirs in zip(weights.items(), written, strict=True):
+        assert ours.dtype == theirs.dtype == np.float16, name
+        assert same_bits(ours, theirs), name
+    assert sum(w.nbytes for w in weights.values()) == path.stat().st_size
+
+
+def test_every_array_has_its_trainer_name(exported: Export) -> None:
+    weights = read_phone_extractor(exported.path)
+    state = exported.model.state_dict()
+    # The trainer rearranges these per head before it writes them, so they have no
+    # parameter of the same shape. The test above checks their place in the file.
+    rearranged = {name for name in weights if ".mha.in_proj_" in name}
+    assert len(rearranged) == 2 * 20
+    for name, ours in weights.items():
+        if name not in rearranged:
+            assert same_bits(ours, state[name].numpy()), name
+
+
+@pytest.mark.parametrize("change", ["two bytes more", "two bytes fewer"])
+def test_a_file_of_the_wrong_size_is_refused(
+    exported: Export, tmp_path: Path, change: str
+) -> None:
+    content = exported.path.read_bytes()
+    wrong = tmp_path / "phone_extractor.bin"
+    wrong.write_bytes(content + b"\0\0" if change == "two bytes more" else content[:-2])
+    with pytest.raises(ValueError, match="phone_extractor.bin"):
+        read_phone_extractor(wrong)

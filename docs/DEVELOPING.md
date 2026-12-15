@@ -60,7 +60,7 @@ Sound goes through the reference in this order:
 
 | Other folders | What is in them |
 | --- | --- |
-| `src/dareda/` | The shipped package. `noise.py` gives the same noise for the same position, every time. |
+| `src/dareda/` | The shipped package. `noise.py` gives the same noise for the same position, every time. `model_folder.py` reads the model files the trainer writes. |
 | `tools/` | Scripts that you run. `fetch_models.py` downloads the model files. |
 | `tests/` | The tests, in four folders: `rules/` (docs, licenses, hashes, Git, no PyTorch), `offline/` (whole clips), `streaming/` (small pieces), and `live/` (the live demo). `matching.py` holds the "streaming matches offline" check. |
 | `tests/fixtures/` | Five test clips, and their saved conversions |

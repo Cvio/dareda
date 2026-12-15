@@ -313,3 +313,18 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **`convert()` can now use any speaker.** Its default stays 0, so the golden files did not change.
 - **Found:** one pitch pick flipped on real speech between two math settings. After that frame, the samples never match again, although the sound is as good. The note is in D33, for Phase 4.
 - **On the development laptop:** Windows plays sound through the TV by default. So the demo needs `--headphones headset`.
+
+## Phase 3 steps
+
+| Step | What | Status |
+| --- | --- | --- |
+| 1 | Read `phone_extractor.bin` back exactly, in `src/dareda/model_folder.py` | Done |
+
+## Phase 3, step 1 notes
+
+- **Read first:** the whole export path of the trainer. The export block is near line 4,430 of `__main__.py`. Each part merges its weights in float32, is rounded to float16, and is dumped (D59).
+- **What the files hold:** raw float16 numbers, with no names or shapes. So `model_folder.py` writes each file's layout down, in the trainer's `dump()` order.
+- **Not every weight is in its part's file.** The codebooks are in `speaker_embeddings.bin`. The vocoder's cross-attention keys and values are in `embedding_setter.bin`.
+- **How the test knows the truth:** the trainer's own `dump_params` is wrapped, so every array it writes is recorded. Our reader must return the same arrays, bit for bit, in the same order.
+- **Found by breaking the code on purpose:** names could be swapped between arrays of the same shape, and no test noticed. A second test now checks each name against the trainer's own parameter.
+- **The loader runs in 0.3 s** for the phone extractor, and needs no PyTorch.

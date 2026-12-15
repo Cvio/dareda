@@ -638,6 +638,33 @@ Two of its three voice heights were made by a tool.
 - **Proof that nothing is lost:** six wrong changes in the streaming code were caught by the full set before, and by the everyday set after.
 - **Also removed:** a duplicate join setting, the trainer version text test, and the "settings of zero" test. A dependency rule replaced the sound card test.
 
+## D59: The float16 golden reference
+
+- **Date:** 2026-12-14
+- **Fact:** the trainer rounds every exported model to float16, after merging (export code, around line 4,430). Speaker codebooks are float16 already.
+- **Decision:** the PyTorch model, merged and rounded to float16 the same way, is the golden reference for loaded models. Phase 4 is checked against it.
+- **Float16 against the original float32 model is a measurement, not a pass or fail test.** It runs on the five fixture clips, and reports the worst-case error and SNR of each. A limit is decided from those numbers, if one is needed at all.
+
+## D60: Where the loader lives
+
+- **Date:** 2026-12-14
+- **Decision:** the loader of the trainer's model folder is in `src/dareda/`. It uses only NumPy and `tomllib`, and it follows the prod rules.
+- **Why:** it needs no PyTorch, and Phase 4 needs it. `dareda` still never imports the reference.
+
+## D61: Training assets
+
+- **Date:** 2026-12-14
+- **Fact:** training also needs the trainer's `assets/ir`, `assets/noise`, and `assets/test` folders.
+- **Decision:** `tools/fetch_models.py --training` downloads them. It is opt-in and dev-only, and it checks each file's hash.
+- **Before adding it:** show the download sizes first.
+
+## D62: The tiny-train test
+
+- **Date:** 2026-12-14
+- **Decision:** training runs on CPU in tests. The tiny-train test is `exhaustive`, and its run time is reported.
+- **It checks by numbers:** the trained folder loads, converts a clip, and gives the right length, with no NaN or Inf, and not silence.
+- **Listening is separate.** When it is time, tell the developer plainly to listen, and which files.
+
 ## Notes for a possible future singing project
 
 **Low priority until Phase 7 is done,** then higher, because of the music videos (D54). Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.

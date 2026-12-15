@@ -93,6 +93,10 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D56 | Open: ONNX Runtime variants. `dareda` must not force one. |
 | D57 | Open: how others get `dareda`. Nothing public before the license review. |
 | D58 | Most chunk sizes of five slow tests are `exhaustive`. Only the push run has them. |
+| D59 | A loaded model is checked against the PyTorch model rounded to float16, the way the trainer exports it. Float16 against float32 is only measured. |
+| D60 | The model-folder loader is in `src/dareda/`, with NumPy and `tomllib` only. |
+| D61 | `fetch_models.py --training` gets the trainer's training assets. Opt-in, dev-only, checked by hash. |
+| D62 | The tiny-train test runs on CPU, is `exhaustive`, and checks the output by numbers. Listening is a separate manual step. |
 
 ## Adding one
 
