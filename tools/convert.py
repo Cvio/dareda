@@ -42,7 +42,7 @@ def main() -> None:
         arguments.output, arguments.input, arguments.seed, arguments.streaming
     )
     seconds = len(converted) / OUTPUT_SAMPLE_RATE
-    print(f"Wrote {arguments.output}: {seconds:.1f} seconds of sound.")
+    print(f"Wrote {arguments.output.as_posix()}: {seconds:.1f} seconds of sound.")
 
 
 if __name__ == "__main__":
