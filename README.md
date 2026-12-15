@@ -9,7 +9,7 @@ This page takes you from an empty Windows PC to a converted voice. To see how it
 
 - **What Dareda is:** what it does, and what it doesn't.
 - **Status:** what works today.
-- **Quick start:** six steps, about 10 minutes, from an empty PC to a converted clip.
+- **Quick start:** six steps, 10 to 15 minutes, from an empty PC to a converted clip.
 - **Use it:** convert a file, or hear yourself live.
 - **If something goes wrong:** the common problems.
 - **Privacy and licenses:** what stays on your computer.
@@ -45,7 +45,7 @@ Updated at the end of every phase. Last update: 2026-12-14.
 
 ## Quick start
 
-From an empty Windows PC to a converted voice in about 10 minutes. Most of it is waiting for downloads.
+From an empty Windows PC to a converted voice in 10 to 15 minutes. Most of it is waiting for downloads.
 
 You need Windows 10 or 11, about 5 GB of free space, internet for the setup, and access to the private GitHub repo `Cvio/dareda`.
 
@@ -69,7 +69,7 @@ git --version
 uv --version
 ```
 
-**You should see** two version numbers, such as `git version 2.47.1.windows.1` and `uv 0.9.18`. Yours may be newer.
+**You should see** two version numbers, such as `git version 2.47.1.windows.1` and `uv 0.9.18`. Your numbers may differ.
 
 ### Step 2: Get the code
 
@@ -101,7 +101,7 @@ The first line makes a folder named `.venv` with the right Python and every pack
 uv run python tools/fetch_models.py
 ```
 
-This downloads three trained model files, about 175 MB, into `models/pretrained/`. It checks each one against its published *hash*: a short code made from the file, which changes if one byte is wrong.
+This downloads three trained model files, about 175 MB, into `models/pretrained/`. The last one is the big one. Its line stays still for a few minutes while it downloads. It checks each one against its published *hash*: a short code made from the file, which changes if one byte is wrong.
 
 **You should see:**
 
@@ -118,14 +118,16 @@ Run it again any time. Files that are already right say `already there`.
 ### Step 5: Convert a sample clip
 
 ```bash
-uv run python tools/convert.py tests/fixtures/clips/speech.wav converted.wav
+uv run python tools/convert.py tests/fixtures/clips/speech.wav models/converted.wav
 ```
 
-**You should see**, after about 15 seconds:
+**You should see**, after about 30 seconds:
 
 ```text
-Wrote converted.wav: 5.6 seconds of sound.
+Wrote models/converted.wav: 5.6 seconds of sound.
 ```
+
+It goes into `models/`, because Git ignores that folder. Then your sound files can't be committed by accident.
 
 Two warnings about `torchaudio` and `weight_norm` may come first. They come from packages we use, and you can ignore them.
 
@@ -133,7 +135,7 @@ Two warnings about `torchaudio` and `weight_norm` may come first. They come from
 
 ```bash
 start tests/fixtures/clips/speech.wav
-start converted.wav
+start models/converted.wav
 ```
 
 The first is the original speaker. The second is the same words in another voice. That's it: Dareda works on your PC.
@@ -171,7 +173,7 @@ Press Enter to start, and talk. Press Ctrl+C to stop.
 The input must be a WAV file with one channel (mono) at 16,000 samples per second.
 
 ```bash
-uv run python tools/convert.py my_voice.wav converted.wav
+uv run python tools/convert.py models/my_voice.wav models/converted.wav
 ```
 
 Add `--streaming` to convert it in small pieces, as the live demo does. The result sounds the same.
