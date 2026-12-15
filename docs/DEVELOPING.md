@@ -111,6 +111,7 @@ Sound goes through the reference in this order:
 
 | Document | What it tells you |
 | --- | --- |
+| [HOW_IT_WORKS.md](HOW_IT_WORKS.md) | The parts of the model, streaming, and the delay |
 | [PLAN.md](PLAN.md) | What we build next, and why. It ends with a word list. |
 | [DECISIONS.md](DECISIONS.md) | Every choice in one line, and the open items |
 | [NOISE_SPEC.md](NOISE_SPEC.md) | How the noise generator works, exactly |

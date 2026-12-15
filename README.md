@@ -3,7 +3,7 @@
 ## BLUF
 
 Dareda changes your voice into another voice while you talk. It runs on your own computer, with no internet.
-This page takes you from an empty Windows PC to a converted voice.
+This page takes you from an empty Windows PC to a converted voice. To see how it works inside, read [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ## Outline
 
@@ -198,6 +198,7 @@ Add `--streaming` to convert it in small pieces, as the live demo does. The resu
 
 | Document | What it tells you |
 | --- | --- |
+| [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | The parts of the model, streaming, and the delay, with a picture |
 | [docs/DEVELOPING.md](docs/DEVELOPING.md) | Start here to change the code: what each file does, and how to run the tests |
 | [docs/PLAN.md](docs/PLAN.md) | What we build next, and a word list |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Every choice in one line, and what is still open |
