@@ -3,7 +3,6 @@
 import importlib.util
 import subprocess
 import sys
-from importlib.metadata import requires
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -91,10 +90,6 @@ def test_the_script_rejects_a_chunk_that_is_not_whole_frames() -> None:
     result = subprocess.run(command, capture_output=True, text=True)
     assert result.returncode != 0
     assert "multiple of 10" in result.stderr
-
-
-def test_the_sound_card_package_never_ships() -> None:
-    assert not [line for line in requires("dareda") if "sounddevice" in line]
 
 
 def test_every_run_saves_its_summary(demo: ModuleType, tmp_path: Path) -> None:

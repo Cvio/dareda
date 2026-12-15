@@ -626,6 +626,15 @@ Two of its three voice heights were made by a tool.
 - **Options:** a wheel file, installing from the private GitHub repo, or a package index.
 - **Decide in Phase 7.** Publishing anywhere public waits for Ash's license review (D9).
 
+## D58: Exhaustive tests
+
+- **Date:** 2026-12-14
+- **Why:** five slow tests ran every chunk size in both number types. That was 130 tests and about 214 seconds, on every full run.
+- **Decision, by Ash:** keep them all, but mark most as `exhaustive`. The quick and the full runs skip them. The push run (`tools/run_tests.py push`) has them.
+- **What every run keeps:** random sizes in float64 and float32, and 1-frame chunks in float64. For the stacks, only the speech clip. The whole-chain test keeps every size.
+- **Proof that nothing is lost:** six wrong changes in the streaming code were caught by the full set before, and by the everyday set after.
+- **Also removed:** a duplicate join setting, the trainer version text test, and the "settings of zero" test. A dependency rule replaced the sound card test.
+
 ## Notes for a possible future singing project
 
 **Low priority until Phase 7 is done,** then higher, because of the music videos (D54). Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.

@@ -69,12 +69,14 @@ Sound goes through the reference in this order:
 
 **The main idea:** converting in small pieces must give the same sound as converting the whole clip at once.
 
-| When | Command | Time |
+| When | Command | What runs |
 | --- | --- | --- |
-| While you work | `uv run pytest -m "not slow"` | About 2 minutes |
-| Before a commit | `uv run python tools/run_tests.py commit` | About 16 minutes |
-| Before a push | `uv run python tools/run_tests.py push` | About 18 minutes |
+| While you work | `uv run pytest -m "not slow"` | The quick tests, on Python 3.12 |
+| Everything, once | `uv run pytest` | Also the slow tests, but not the `exhaustive` ones |
+| Before a commit | `uv run python tools/run_tests.py commit` | The quick tests on 3.11 and 3.13, everything but `exhaustive` on 3.12 |
+| Before a push | `uv run python tools/run_tests.py push` | Every test on every version, `exhaustive` too |
 
+- **`exhaustive` tests** try more chunk sizes of the slowest tests. Every run keeps the random sizes and 1-frame chunks, which catch the same mistakes (D58).
 - **Why three Python versions?** The app that will use Dareda runs on 3.11, and we develop on 3.12. `tools/run_tests.py` tests 3.11, 3.12, and 3.13 side by side. uv downloads the missing ones by itself.
 - **`skipped` tests** mean the model files are missing.
 - **The table at the end of a run** shows how close each part came to its limit.

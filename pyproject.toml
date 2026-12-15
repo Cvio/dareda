@@ -41,7 +41,8 @@ explicit = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["reference"]
-addopts = "--strict-markers"
+addopts = "--strict-markers -m 'not exhaustive'"
 markers = [
     "slow: takes seconds to minutes. The quick run skips it (decision D36).",
+    "exhaustive: more chunk sizes of a slow test. Only the push run has them (D58).",
 ]

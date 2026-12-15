@@ -3,7 +3,8 @@
     uv run python tools/run_tests.py quick    the quick tests, on every version
     uv run python tools/run_tests.py commit   before a commit: also the slow tests,
                                               on the version we develop with
-    uv run python tools/run_tests.py push     before a push: everything, everywhere
+    uv run python tools/run_tests.py push     before a push: everything, everywhere,
+                                              with the exhaustive tests too (D58)
 """
 
 import argparse
@@ -33,6 +34,8 @@ def main() -> int:
             command = ["uv", "run", "--isolated", "--python", version, "pytest", "-q"]
             if not full:
                 command += ["-m", "not slow"]
+            elif when == "push":
+                command += ["-m", ""]  # No filter, so the exhaustive tests run too.
             log = Path(folder) / f"{version}.txt"
             with log.open("wb") as output:
                 process = subprocess.Popen(

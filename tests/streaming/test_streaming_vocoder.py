@@ -10,6 +10,7 @@ from beatrice_ref.streaming_vocoder import StreamingVocoder
 from dareda.noise import Stream, noise
 from matching import (
     CHUNK_SIZES,
+    chunk_cases,
     CLIPS,
     assert_matches,
     cut,
@@ -110,8 +111,7 @@ def check(part: str, streamed: torch.Tensor, late: int, offline: torch.Tensor) -
 
 @pytest.mark.slow
 @torch.no_grad()
-@pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
-@pytest.mark.parametrize("chunks", CHUNK_SIZES)
+@pytest.mark.parametrize(("chunks", "dtype"), chunk_cases())
 def test_streamed_audio_matches_the_trainer(
     chunks: str,
     dtype: torch.dtype,

@@ -14,6 +14,7 @@ from beatrice_ref.streaming_layers import (
 from beatrice_ref.upstream import load_trainer
 from matching import (
     CHUNK_SIZES,
+    chunk_cases,
     CLIPS,
     assert_matches,
     assert_same_picks,
@@ -122,8 +123,7 @@ SHORT_HISTORY = 40  # Keeps the tests fast. Another test uses the full 8 seconds
 
 @pytest.mark.slow
 @torch.no_grad()
-@pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
-@pytest.mark.parametrize("chunks", CHUNK_SIZES)
+@pytest.mark.parametrize(("chunks", "dtype"), chunk_cases())
 def test_real_phone_extractor_matches_offline(
     chunks: str, dtype: torch.dtype, converters: dict[torch.dtype, Any]
 ) -> None:

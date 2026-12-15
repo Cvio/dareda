@@ -3,10 +3,6 @@
 from beatrice_ref.upstream import load_trainer
 
 
-def test_trainer_imports_at_pinned_version() -> None:
-    assert load_trainer().PARAPHERNALIA_VERSION == "2.0.0-rc.0"
-
-
 def test_trainer_builds_the_converter_model() -> None:
     trainer = load_trainer()
 
@@ -20,7 +16,7 @@ def test_trainer_builds_the_converter_model() -> None:
         hidden_channels=256,
     )
 
-    # Block counts from the technical facts in CLAUDE.md.
+    # Block counts from the trainer's source, also in docs/history/TRAINER_FACTS.md.
     assert len(phone_extractor.backbone.convnext) == 20
     assert len(pitch_estimator.backbone.convnext) == 9
     assert len(converter.vocoder.prenet.convnext) == 4

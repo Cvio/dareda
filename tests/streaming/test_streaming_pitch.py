@@ -12,6 +12,7 @@ from beatrice_ref.streaming_layers import (
 from beatrice_ref.upstream import load_trainer
 from matching import (
     CHUNK_SIZES,
+    chunk_cases,
     CLIPS,
     assert_matches,
     assert_same_picks,
@@ -103,8 +104,7 @@ def test_pitch_features_need_whole_frames() -> None:
 
 @pytest.mark.slow
 @torch.no_grad()
-@pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
-@pytest.mark.parametrize("chunks", CHUNK_SIZES)
+@pytest.mark.parametrize(("chunks", "dtype"), chunk_cases())
 def test_real_pitch_estimator_matches_offline(
     chunks: str, dtype: torch.dtype, converters: dict[torch.dtype, Any]
 ) -> None:

@@ -9,13 +9,14 @@ import torch
 from beatrice_ref.convert import limited_history
 from beatrice_ref.streaming_join import JoinedFeatures, StreamingJoin
 from beatrice_ref.streaming_layers import GRID_SHIFT, SILENT_START_FRAMES
-from matching import CHUNK_SIZES, CLIPS, assert_matches, cut, load_clips
+from matching import CHUNK_SIZES, chunk_cases, CLIPS, assert_matches, cut, load_clips
 
 FRAME = 160  # Samples in one 10 ms frame.
 SHORT_HISTORY = 40  # Keeps the tests fast. The attention tests use 8 seconds.
 
 # Speaker, pitch shift, and formant shift. The zeros come first.
-SETTINGS = [(0, 0.0, 0.0), (0, 12.0, 2.0), (100, -12.0, -1.5), (7, 0.3, 0.5)]
+# (0, 12.0, 2.0) is left out: test_joined_features_match_offline already runs it.
+SETTINGS = [(0, 0.0, 0.0), (100, -12.0, -1.5), (7, 0.3, 0.5)]
 
 pytestmark = pytest.mark.usefixtures("one_thread")
 
@@ -127,8 +128,7 @@ def check_join(
 
 @pytest.mark.slow
 @torch.no_grad()
-@pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
-@pytest.mark.parametrize("chunks", CHUNK_SIZES)
+@pytest.mark.parametrize(("chunks", "dtype"), chunk_cases())
 def test_joined_features_match_offline(
     chunks: str, dtype: torch.dtype, converters: dict[torch.dtype, Any]
 ) -> None:

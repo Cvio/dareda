@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 from unittest import mock
 
 import numpy as np
+import pytest
 import torch
 from beatrice_ref.files import read_clip
 from dareda.noise import Stream, noise
@@ -20,6 +21,24 @@ CHUNK_SIZES = {
     "7": [7],
     "random": np.random.default_rng(0).integers(1, 20, size=100).tolist(),
 }
+
+
+
+def chunk_cases() -> list[Any]:
+    """Every chunk size, in float64 and float32, for a slow test.
+
+    Three are run every day: random sizes in both types, and 1 frame in float64.
+    The rest are marked `exhaustive`, and only the push run has them (D58).
+    """
+    cases = []
+    for chunks in CHUNK_SIZES:
+        for dtype in (torch.float64, torch.float32):
+            everyday = chunks == "random" or (chunks == "1" and dtype == torch.float64)
+            marks = () if everyday else pytest.mark.exhaustive
+            name = f"{chunks}-{str(dtype).removeprefix('torch.')}"
+            cases.append(pytest.param(chunks, dtype, marks=marks, id=name))
+    return cases
+
 
 CLIPS_FOLDER = Path(__file__).resolve().parent / "fixtures" / "clips"
 CLIPS = [

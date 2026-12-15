@@ -92,6 +92,7 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D55 | Phase 5 adds `dareda.convert_file` for recorded media, lined up with its input. |
 | D56 | Open: ONNX Runtime variants. `dareda` must not force one. |
 | D57 | Open: how others get `dareda`. Nothing public before the license review. |
+| D58 | Most chunk sizes of five slow tests are `exhaustive`. Only the push run has them. |
 
 ## Adding one
 

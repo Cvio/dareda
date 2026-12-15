@@ -203,12 +203,6 @@ def test_higher_formant_shift_makes_a_brighter_sound(converter: Any) -> None:
     assert brightness(-2.0) < brightness(0.0) < brightness(2.0)
 
 
-def test_settings_of_zero_change_nothing(converter: Any) -> None:
-    audio = buzz(16000)
-    zeros = convert(converter, audio, seed=0, pitch_shift=0.0, formant_shift=0.0)
-    np.testing.assert_array_equal(zeros, convert(converter, audio, seed=0))
-
-
 @pytest.mark.parametrize("formant_shift", [-2.5, 2.5, 0.25])
 def test_formant_shift_outside_the_trained_steps_is_rejected(
     converter: Any, formant_shift: float

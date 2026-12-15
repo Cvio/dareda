@@ -9,7 +9,7 @@ import torch
 from beatrice_ref.convert import limited_history
 from beatrice_ref.streaming_layers import HISTORY_FRAMES, StreamingBlock, StreamingStack
 from beatrice_ref.upstream import load_trainer
-from matching import CHUNK_SIZES, assert_matches, cut, real_stacks
+from matching import CHUNK_SIZES, chunk_cases, assert_matches, cut, real_stacks
 
 FRAMES = 200
 
@@ -92,9 +92,10 @@ def windows(frames: torch.Tensor, length: int) -> torch.Tensor:
 
 @pytest.mark.slow
 @torch.no_grad()
-@pytest.mark.parametrize("dtype", [torch.float64, torch.float32])
-@pytest.mark.parametrize("chunks", CHUNK_SIZES)
-@pytest.mark.parametrize("clip", ["sung_scale", "speech"])
+@pytest.mark.parametrize(("chunks", "dtype"), chunk_cases())
+@pytest.mark.parametrize(
+    "clip", [pytest.param("sung_scale", marks=pytest.mark.exhaustive), "speech"]
+)
 @pytest.mark.parametrize("name", STACKS)
 def test_real_stack_matches_offline_and_is_late_by_its_lookahead(
     name: str,
