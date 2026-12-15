@@ -16,6 +16,7 @@ We will build Dareda (だーれだ, Japanese for "guess who?"), a small engine t
 - **Phase 6:** make it fast enough for real time.
 - **Phase 7:** pack it for offline use and prove it on a clean machine.
 - **After Phase 7:** high notes, for music videos.
+- **New-user docs:** which guide gets written in which phase.
 - **Risks:** what could go wrong, and the backup plan.
 - **Glossary:** every technical term in one place.
 
@@ -309,6 +310,22 @@ We build the folder you copy by USB, plus a sample app that uses it. Then we pro
 Singing is still out of scope (D37). But the friend's music videos contain singing. So the parked notes about high notes move up the list after Phase 7.
 
 On our sung test clip, high notes cut in and out from about note 10. The measurements and ideas are at the end of [history/DECISIONS_FULL.md](history/DECISIONS_FULL.md).
+
+## New-user docs
+
+Each phase ends with the guides a new user needs for what it built. `CLAUDE.md` makes this part of every phase end, together with the fresh-clone test: clone into an empty folder, follow only the README, and reach a converted file.
+
+| Guide | Written in | What it must do |
+| --- | --- | --- |
+| README quick start | Done, Phase 2 | Empty PC to a converted clip in six steps |
+| [HOW_IT_WORKS.md](HOW_IT_WORKS.md) | Done, Phase 2 | The parts, streaming, and the delay, with a picture |
+| [COMMANDS.md](COMMANDS.md) | Done, Phase 2 | Every script's arguments, made from `--help` |
+| [DEVELOPING.md](DEVELOPING.md) | Done, Phase 2 | The code map, the tests, and the rules |
+| Training guide | End of Phase 3 | How to train your own voice with the trainer. Read the trainer's own README for its real options, then quote and link it. Test the full path: train a tiny model, load it, and hear it. |
+| `dareda.Engine` usage | Phase 5 | How a host app adds live conversion, and `dareda.convert_file` for recorded media. Every example runs as a test. |
+| Voice menu and UI guide | Phase 5b | How to add voices to the menu, and how to use the app |
+| Offline USB install | Phase 7 | Install on a machine with no internet, from the release folder |
+| Final landing page | Phase 7 | The README, rewritten for people who use Dareda, not build it |
 
 ## Risks
 
