@@ -41,7 +41,7 @@ If one of these changes, the plan changes too.
 - **Dareda is for conversation.** The host streams video, and people talk. Singing is not a goal (D37).
 - **Host apps use 48 kHz.** Most voice and video apps work at 48,000 samples per second. The engine needs 16 kHz in and gives 24 kHz out, so something must convert. Phase 5 decides who.
 - **The host apps are Python.** Dareda ships as a Python package. A C library could be added later for non-Python apps.
-- **There are two users so far (D54).** Ash's video-streaming host converts live speech. A friend's app swaps faces in recorded music videos, and wants to swap the voices too.
+- **There are two users so far (D54).** The first host app streams video, and converts live speech. A friend's app swaps faces in recorded music videos, and wants to swap the voices too.
 
 ## Phase 0: Set up the project
 
@@ -182,7 +182,7 @@ dareda.convert_file("in.wav", "out.wav", voice="models/voice")   # recorded
 | File types for `convert_file` (open, D55) | WAV only · more types | Decide in Phase 5 | Reading other types may need another package, and the engine has only two. |
 | Output size | Same count as input · whatever is ready | Same count as input | Simpler for host apps. It matches audio plug-in rules. |
 | Report input that is too loud (open, D35) | A counter · a flag | Decide in Phase 5 | Bad audio from the host should be visible, not silent. |
-| Skip silence in the attention memory (low priority, D39) | A setting · leave it as the trainer has it | Leave it | After a long pause, speech sounds match a little less well, but Ash could not hear it. |
+| Skip silence in the attention memory (low priority, D39) | A setting · leave it as the trainer has it | Leave it | After a long pause, speech sounds match a little less well, but nobody could hear it. |
 
 ## Phase 5b: Build the desktop app
 
@@ -302,7 +302,7 @@ We build the folder you copy by USB, plus a sample app that uses it. Then we pro
 | --- | --- | --- | --- |
 | Sample app style | Console · small window | Console | Fewer moving parts. It proves the engine, not a user interface. |
 | Demo audio library | `sounddevice` · `pyaudio` | `sounddevice` | Its install file includes the audio driver code, so it installs offline with no extra steps. |
-| How others get it (open, D57) | A wheel file · install from the private GitHub repo · a package index | Decide in Phase 7 | Publishing anywhere public waits for Ash's license review. |
+| How others get it (open, D57) | A wheel file · install from the private GitHub repo · a package index | Decide in Phase 7 | Publishing anywhere public waits for the license review. |
 | Version numbers | None · engine and model versions | Both, shown at startup | When something sounds wrong, you can tell which build made it. |
 
 ## After Phase 7: High notes
@@ -335,7 +335,7 @@ These risks are worth watching. Each has a backup plan.
 | --- | --- | --- |
 | Unread export code | The model files hold something we don't expect yet. | Phase 3 starts by reading the rest of `__main__.py`, before any loader code. |
 | Attention window | Our window differs from the official engine, so our output sounds slightly different from Beatrice's. | Keep the window a setting. Compare by ear against the official VST. |
-| Licenses are not reviewed yet | Something is shared before it was checked. | Ash checks [LICENSE_REVIEW.md](LICENSE_REVIEW.md) first. Nothing goes into `dist/` without asking Ash. |
+| Licenses are not reviewed yet | Something is shared before it was checked. | A person checks [LICENSE_REVIEW.md](LICENSE_REVIEW.md) first. Nothing goes into `dist/` without asking first. |
 | ONNX export trouble | Causal attention or a sound-processing step won't export cleanly. | Rewrite that step with an explicit cache, or write it directly in NumPy. |
 | Python speed | Python's per-call overhead makes 10 ms chunks too slow. | Fewer, bigger ONNX calls. If still slow, 20 ms blocks at the cost of 10 ms more delay. |
 | Two ONNX Runtime variants in one app | Installing `dareda` breaks the host app's own models. | Never force one variant (D56). |

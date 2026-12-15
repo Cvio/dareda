@@ -69,9 +69,9 @@ This log records each project choice, the reason, and the measurements behind it
 ## D9: License review
 
 - **Date:** 2026-12-14. It replaces an entry from 2026-12-12 about sharing the pretrained models.
-- **Decision, by Ash:** Ash reviews all licenses himself, from the original sources. The repo holds no license judgments.
+- **Decision:** a person reviews all licenses, from the original sources. Claude never judges them. The repo holds no license judgments.
 - **What we keep:** a to-check list, [LICENSE_REVIEW.md](../LICENSE_REVIEW.md). A test checks that every shipped package and every model file is on it.
-- **Rule:** ask Ash before adding any file to `dist/`, or sharing anything outside the team.
+- **Rule:** ask first before adding any file to `dist/`, or sharing anything outside the team.
 
 ## D10: Prenet dropout
 
@@ -91,13 +91,13 @@ This log records each project choice, the reason, and the measurements behind it
 ## D12: Host app facts
 
 - **Date:** 2026-12-12
-- **What this is:** facts about the host app, from Ash. They guide Phases 5 to 7.
+- **What this is:** facts about the host app, from its developer. They guide Phases 5 to 7.
 
 ### ONNX Runtime
 
 - The host app does video streaming and already runs ONNX models. It likely has `onnxruntime` installed.
 - **Rule:** Dareda must work with the host's `onnxruntime` version.
-- **Open item:** Ash will get that version later.
+- **Open item:** that version comes later.
 - **Open item:** also ask which package it is. `onnxruntime-gpu` and `onnxruntime-directml` install into the same folder as `onnxruntime`, so installing two of them together can break both.
 
 ### Delay
@@ -158,7 +158,7 @@ This log records each project choice, the reason, and the measurements behind it
     - `silence_then_voice.wav`: one second of silence, then the speech clip.
     - `speech_pause_speech.wav`: the speech clip with 2 seconds of silence inside, where the speaker pauses anyway. This is what a conversation looks like.
 - **Why:** speech is the real use. The sung scale is a wide pitch-range test clip: it checks pitch far above and below normal speech. Silence then voice tests the start of the stream.
-- **Later:** Ash may add real recordings. They stay out of Git, and their tests skip when the file is missing.
+- **Later:** real recordings may be added. They stay out of Git, and their tests skip when the file is missing.
 
 ## D19: Golden output files
 
@@ -194,7 +194,7 @@ This log records each project choice, the reason, and the measurements behind it
 ## D21: Listening check
 
 - **Date:** 2026-12-12
-- **Listening result, from Ash:** converted speech sounds good for speakers 0 and 100. Each is a different female voice with the same words. The quiet start has no click.
+- **Listening result:** converted speech sounds good for speakers 0 and 100. Each is a different female voice with the same words. The quiet start has no click.
 - **On the wide pitch-range clip:** high notes cut in and out. Speech does not do this. The details moved to the notes at the end of this file (D37).
 - **Decision:** keep speaker 0 for the tests (D11). They compare numbers between versions, so drop-outs don't matter there.
 
@@ -213,7 +213,7 @@ This log records each project choice, the reason, and the measurements behind it
     - `04_sung_scale_original`, `05_sung_scale_converted`, `06_sung_scale_speaker100`
     - `07_silence_then_voice_original`, `08_silence_then_voice_converted`
 - **Also there:** `09_sung_scale_codebook_off`, and `10` to `12`, speech and then the scale at three history limits. `13` and `14` are speech, an 8-second pause, and speech, with 8 s and unlimited history (D38).
-- **Later files:** `15` to `20` are Ash's own voice, at two recording levels, for speakers 0 and 100 (D46). `live_<date and time>` files come from the live demo.
+- **Later files:** `15` to `20` are a developer's own voice, at two recording levels, for speakers 0 and 100 (D46). `live_<date and time>` files come from the live demo.
 - **Archive, 2026-12-14:** `01` to `14` moved to `models/listening/archive/`. `15` to `20`, `Recording.m4a`, and the live runs stay in `models/listening/`.
 
 ## D24: Moved, clicks and buzz with the codebook off
@@ -235,7 +235,7 @@ This log records each project choice, the reason, and the measurements behind it
 | float32 | 1e-4 of the loudest sample | At least 60 dB |
 
 - **Watching the headroom:** every matching test records its largest error. The test run prints them, and `PROGRESS.md` keeps a table as parts are joined.
-- **Rule:** never loosen these to make a test pass without asking Ash.
+- **Rule:** never loosen these to make a test pass without asking first.
 
 ## D27: Streaming state
 
@@ -313,7 +313,7 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **Why:** the codebook picks the 4 nearest of 512 entries. If the 4th and 5th nearly tie, rounding can flip the pick. One flip typically changes that frame by about 20%.
 - **Result:** no pick flipped. The output after the codebook is identical. The margins are in `PROGRESS.md`.
 - **Open for Phase 4:** ONNX Runtime rounds differently. If a rare flip happens only where the gap is smaller than the rounding error, do we allow it?
-- **Rule for judging a flip** (Ash, step 5): compare that frame's gap with the rounding error in that same frame, for every flipped frame. Don't only count flips. If the gap is about the size of the rounding error, rounding did it. If the gap is much larger, it is a bug. The tests print both numbers for each flipped frame.
+- **Rule for judging a flip** (step 5): compare that frame's gap with the rounding error in that same frame, for every flipped frame. Don't only count flips. If the gap is about the size of the rounding error, rounding did it. If the gap is much larger, it is a bug. The tests print both numbers for each flipped frame.
 - **Seen on real speech on 2026-12-14:** with other math settings (oneDNN on), one pitch pick out of 1,907 frames flipped. The vocoder adds the pitch up, so from then on every pulse sat in a slightly different place. The sound is as good, but the samples never match again. So in Phase 4, one harmless flip can fail a sample-by-sample test.
 
 ## D34: Deliberate change, one check left out of the pitch features
@@ -357,13 +357,13 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 - **What changed:** those entries are reworded. High-note items moved to the notes at the end of this file. Everything we measured is kept.
 - **What stays:** the sung scale and its tests, as a wide pitch-range test clip.
 - **Rule from now on:** choose settings by measuring speech.
-- **Added on 2026-12-14, by Ash:** singing is still out of scope. But a second user wants to convert music videos (D54). So the high-note notes at the end of this file gain priority after Phase 7.
+- **Added on 2026-12-14:** singing is still out of scope. But a second user wants to convert music videos (D54). So the high-note notes at the end of this file gain priority after Phase 7.
 
 ## D38: History length for speech
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** keep 8 s. `HISTORY_FRAMES` stays at 800.
-- **Ash's reason, from the first check:** 8 s matched unlimited after a 2 s pause, 4 s did not, and the cost is small.
+- **Decision:** keep 8 s. `HISTORY_FRAMES` stays at 800.
+- **The reason, from the first check:** 8 s matched unlimited after a 2 s pause, 4 s did not, and the cost is small.
 - **That reason did not hold up on more speakers.** On eight clips, 4 s and 8 s score the same. The table is below.
 - **What still supports 8 s:** it does no harm in ordinary talk, it is closer to the trainer's unlimited history, and it costs little.
 - **If memory or speed gets tight in Phase 6:** 4 s is a safe fallback on these numbers.
@@ -407,8 +407,8 @@ Two of its three voice heights were made by a tool.
 ## D39: Silence in the attention memory
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** keep the reference like the trainer. Skipping silence is a **low-priority option for Phase 5**, because the effect can be measured but not heard.
-- **Heard by Ash** in `13` (8 s) and `14` (unlimited), which hold speech, an 8 s pause, and speech: the speech after the pause is clear in both, with good syllables. They sound the same or very close. So the drop after a long pause is not audible.
+- **Decision:** keep the reference like the trainer. Skipping silence is a **low-priority option for Phase 5**, because the effect can be measured but not heard.
+- **Heard by ear** in `13` (8 s) and `14` (unlimited), which hold speech, an 8 s pause, and speech: the speech after the pause is clear in both, with good syllables. They sound the same or very close. So the drop after a long pause is not audible.
 - **The cause:** long silence fills the attention memory and pushes the speech out.
 - **If we do it,** the hard part is telling silence from quiet speech.
 
@@ -423,7 +423,7 @@ Two of its three voice heights were made by a tool.
 | Nothing at all | 0.889 | 0.6% | 0.9% |
 | Talk, 8 s pause, attention skips the silence | 0.888 | 0.6% | 0.8% |
 
-- **The effect is real but small.** The long pause lowers the match by 0.009, in 7 of 8 clips. The first check, on the clip Ash listened to, showed a bigger drop: 0.857 to 0.818.
+- **The effect is real but small.** The long pause lowers the match by 0.009, in 7 of 8 clips. The first check, on the clip that was listened to, showed a bigger drop: 0.857 to 0.818.
 - **Skipping silence still fixes most of it.**
 - **A cold start does no harm to speech.**
 - **On the sung scale** the effect was drop-outs: 1385 ms with nothing before it, and 3095 ms after 8 s of silence.
@@ -431,7 +431,7 @@ Two of its three voice heights were made by a tool.
 ## D40: A stream starts as if 60 ms of silence came first
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** every stream starts with 6 silent frames (`SILENT_START_FRAMES`). `convert(..., silent_start=True)` does the same offline, so tests compare from the first frame on.
+- **Decision:** every stream starts with 6 silent frames (`SILENT_START_FRAMES`). `convert(..., silent_start=True)` does the same offline, so tests compare from the first frame on.
 - **The problem it solves:** the trainer fills the missing start of its energy and pitch by mirroring later frames. A live stream does not have those yet (D20).
 - **Why 6:** the mirror copies pitch frame 2, which needs 5.25 frames of audio. With 6 silent frames, all of that is silence, so it is known in advance.
 - **It adds nothing to `engine.latency`.** The silent frames run inside `start()`, before any audio arrives. A test checks that each sample still changes the output of the same chunk that brings it. Another checks that the converted speech does not move in time.
@@ -443,8 +443,8 @@ Two of its three voice heights were made by a tool.
 ## D41: Joining the features
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** speaker, pitch shift, and formant shift are fixed for each stream. Changing them live comes in Phase 5.
-- **Decision, by Ash:** silent frames get no special handling, as in the trainer.
+- **Decision:** speaker, pitch shift, and formant shift are fixed for each stream. Changing them live comes in Phase 5.
+- **Decision:** silent frames get no special handling, as in the trainer.
 - **Formant shift** takes the 9 steps the model learned: -2 to +2 semitones, 0.5 apart. Anything else raises a clear error. The trainer would round it, or crash.
 - **Pitch shift** is rounded to 1/8 of a semitone, as in the trainer. The result stays between 55.4 Hz and 1387 Hz, the limits of the model.
 - **The strength of each phone frame is evened out before joining.** The trainer does this, and our notes had missed it. Loudness then reaches the vocoder only through the energy.
@@ -455,18 +455,18 @@ Two of its three voice heights were made by a tool.
 ## D42: A live listening demo at the end of Phase 2
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** right after step 8, add `tools/live_demo.py`. It streams the microphone through the streaming reference to the speakers, for listening only.
+- **Decision:** right after step 8, add `tools/live_demo.py`. It streams the microphone through the streaming reference to the speakers, for listening only.
 - **It never ships.** It uses PyTorch, so it stays in `tools/`. The sample app that ships is still `examples/dareda_demo.py` (Phase 7).
 - **It must report speed:** whether it keeps up in real time, and if not, how far behind it falls.
 - **No speed promise:** the reference is written to be correct, not fast. Speed is Phase 6's job, on the real engine.
 - **To ask in step 9:** it needs a package for the microphone and speakers, such as `sounddevice`. That would be a dev-only dependency.
 - **When it stops, it sends the silence of D48,** so the last sound is heard.
-- **Show the microphone level.** Ash's first recording peaked at only -48 dB, and it converted to rumble. His second peaked at -27 dB, and it converted well.
+- **Show the microphone level.** The first recording of a developer's voice peaked at only -48 dB, and it converted to rumble. The second peaked at -27 dB, and it converted well.
 
 ## D43: Deliberate change, a fixed table of pitches
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** streaming takes each pitch in Hz from a fixed table of the model's 447 pitches (`PITCH_TABLE` in `reference/beatrice_ref/pitch.py`).
+- **Decision:** streaming takes each pitch in Hz from a fixed table of the model's 447 pitches (`PITCH_TABLE` in `reference/beatrice_ref/pitch.py`).
 - **What the trainer does:** it works out the Hz again for every frame. The last digit then depends on how many frames are computed together.
 - **Why that matters:** the vocoder adds the pitch up over time, so a tiny difference is never forgotten. On the 9-second clip it used 47% of the float32 limit. A longer stream could fail.
 - **Offline:** `convert()` uses the table only with `silent_start=True`. Its default stays the trainer's, so the golden files did not change.
@@ -477,7 +477,7 @@ Two of its three voice heights were made by a tool.
 ## D44: One output sample is held back
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** the vocoder holds back 1 output sample (0.04 ms).
+- **Decision:** the vocoder holds back 1 output sample (0.04 ms).
 - **Why:** a pitch mark is where the pitch cycle wraps. If it falls on the last sample of a frame, only the next frame's pitch shows it. Waiting a whole frame would cost 10 ms. Guessing would not always match the trainer.
 - **The vocoder's delay is exactly 601 output samples:** 480 for its first stage, 120 for its final filter, and 1 held back. That is 25.04 ms. It never changes.
 - **`engine.latency` must count all of it.** A test checks the delay to the sample. It shows that 1 sample is needed, and that 1 is enough.
@@ -486,22 +486,22 @@ Two of its three voice heights were made by a tool.
 ## D45: The final filter is tested in float64
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** the trainer turns its signals into float32 before its final filter. The float64 test lifts that, in the test only. No trainer file is edited.
+- **Decision:** the trainer turns its signals into float32 before its final filter. The float64 test lifts that, in the test only. No trainer file is edited.
 - **Why:** in float32, rounding could hide a small logic mistake. Now the 1e-9 limit covers the whole vocoder.
 
 ## D46: Open item, a slight robotic tone
 
 - **Date:** 2026-12-13
 - **Low priority.**
-- **Heard by Ash** on his own voice, in files 16, 17, 19, and 20. All four are good, understandable speech in a different voice, with a slight robotic tone.
+- **Heard by ear** on a developer's own voice, in files 16, 17, 19, and 20. All four are good, understandable speech in a different voice, with a slight robotic tone.
 - **It comes from the model, not from our streaming code.** Those files came from the offline reference, which matches the trainer. The one difference in sound is D10, the dropout we turn off.
 - **Recording level:** 24 dB louder made no noticeable difference on the second recording.
-- **To do when Ash has a trained voice model:** listen again. If it is easy, compare by ear with the official Beatrice VST on the same recording.
+- **To do when there is a trained voice model:** listen again. If it is easy, compare by ear with the official Beatrice VST on the same recording.
 
 ## D47: The whole chain is 661 output samples late
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** keep the exact delay, 661 output samples at 24 kHz (27.54 ms). Don't pad it to a round number. At 48 kHz it is exactly 1,322 samples.
+- **Decision:** keep the exact delay, 661 output samples at 24 kHz (27.54 ms). Don't pad it to a round number. At 48 kHz it is exactly 1,322 samples.
 - **What is in it:**
 
 | Part | Output samples | Time |
@@ -516,7 +516,7 @@ Two of its three voice heights were made by a tool.
 - **Mistake found by the test:** the first version lined the frames up with the chunks. Each result then waited for the next chunk, and the real delay was 841 samples (35.04 ms). Our early measurement had missed this wait, because it cut the chunks at 40 samples into a frame.
 - **What it changes:** streaming equals offline conversion of the same audio with 40 silent samples in front. Where the frames start is arbitrary in a live stream.
 - **It replaces the 120 silent samples of D32 for the whole chain.** `start()` runs one whole silent chunk instead: those 120, plus these 40. The parts still work as D32 says.
-- **For Phase 5, by Ash:** `engine.latency` is the total delay the host sees. It runs from an input sample going in to its converted sample coming out, at the host's sample rate. The host syncs video to that one number. It must include:
+- **For Phase 5:** `engine.latency` is the total delay the host sees. It runs from an input sample going in to its converted sample coming out, at the host's sample rate. The host syncs video to that one number. It must include:
     - these 661 samples,
     - the wait to fill a frame,
     - the sample-rate converter.
@@ -525,7 +525,7 @@ Two of its three voice heights were made by a tool.
 ## D48: The caller sends silence to end a stream
 
 - **Date:** 2026-12-13
-- **Decision, by Ash:** there is no `finish()` method. When the input stops, the last 27.54 ms of sound is still inside. The caller sends silence to push it out.
+- **Decision:** there is no `finish()` method. When the input stops, the last 27.54 ms of sound is still inside. The caller sends silence to push it out.
 - **How much:** `flush_samples`, which is 480 input samples (30 ms). That is the delay, rounded up to whole frames. If the audio ends in the middle of a frame, fill that frame with silence first.
 - **Our tools do it automatically,** so nobody has to remember:
     - `stream_clip()` and `tools/convert.py --streaming` add the silence and cut off the delay. The output lines up with the input, and nothing is missing.
@@ -535,7 +535,7 @@ Two of its three voice heights were made by a tool.
 ## D49: Weights are prepared once, before the stream starts
 
 - **Date:** 2026-12-14
-- **Decision, by Ash:** our streaming code works out each layer's final weights once, at the start. The trainer copy is not edited.
+- **Decision:** our streaming code works out each layer's final weights once, at the start. The trainer copy is not edited.
 - **What the trainer does:** some of its layers even out their weights again on every call. The weights never change, so the result is always the same. In 10 ms chunks, that took about half of the time.
 - **Two permanent tests:** the output is identical to the last bit with the trainer's own layers put back. And no weights are prepared while a stream runs.
 - **The shipped engine** never has this waste. The trainer's `dump()` already writes the prepared weights.
@@ -543,7 +543,7 @@ Two of its three voice heights were made by a tool.
 ## D50: How the live demo works
 
 - **Date:** 2026-12-14
-- **Decision, by Ash:** `tools/live_demo.py` converts 40 ms at a time. `--chunk-ms` changes it.
+- **Decision:** `tools/live_demo.py` converts 40 ms at a time. `--chunk-ms` changes it.
 - **This is a choice for the slow reference only.** The shipped engine's chunk size is still decided in Phases 5 and 6, and the target stays small.
 - **Speed of the reference,** on one CPU thread, with 8 s of history. *RTF* is processing time divided by audio length:
 
@@ -555,7 +555,7 @@ Two of its three voice heights were made by a tool.
 | 40 ms | 1.18 | 0.62 |
 | 100 ms | 0.60 | 0.33 |
 
-- **Decision, by Ash:** when it falls behind, it drops the oldest audio that waits to be converted. It never drops converted audio. So the converter hears a sound with a short skip, and its memory stays in one line.
+- **Decision:** when it falls behind, it drops the oldest audio that waits to be converted. It never drops converted audio. So the converter hears a sound with a short skip, and its memory stays in one line.
 - **When it drops:** once it is a whole chunk later than planned. Sound cards deliver in bursts, so less than that is normal.
 - **The planned delay** is one chunk, plus the time to convert it, plus 20 ms of safety. The demo measures its own speed at the start, and prints the expected total.
 - **The loop is tested without a sound card.** It lives in `reference/beatrice_ref/live.py`, and the tests give it a fake one with a fake clock.
@@ -564,21 +564,22 @@ Two of its three voice heights were made by a tool.
 ## D51: A desktop app, apart from the engine
 
 - **Date:** 2026-12-14
-- **Decision, by Ash:** Dareda runs with or without a window, like Beatrice 2. The app has a menu of voices, sliders, device pickers, and level meters.
+- **Decision:** Dareda runs with or without a window, like Beatrice 2. The app has a menu of voices, sliders, device pickers, and level meters.
 - **The `dareda` package stays headless.** It has no window code and no window packages, because the host app imports it as a library. The app is built on `dareda.Engine`, in its own folder.
 - **It must work fully offline** from the USB folder.
 - **When:** a new phase after Phase 5. It is called 5b, so that older notes about Phases 6 and 7 stay right.
-- **Open: which toolkit.** Tkinter is recommended, because it comes with Python and adds nothing to the folder. `PLAN.md` compares it with PySide6 and a local web page. Ash decides when Phase 5b starts.
+- **Open: which toolkit.** Tkinter is recommended, because it comes with Python and adds nothing to the folder. `PLAN.md` compares it with PySide6 and a local web page. To be decided when Phase 5b starts.
 - **Phase 3 reads what the menu shows:** each voice's name, description, and picture, if they exist. The trainer writes them to `beatrice_paraphernalia_<name>.toml`. It fills in the same empty description and picture for every voice, until someone edits the file.
 - **For Phase 7:** the app's packages, such as `sounddevice`, would then ship. Each one must be on the list in [LICENSE_REVIEW.md](../LICENSE_REVIEW.md) first.
 
 ## D52: Open item, light pops in the live demo
 
 - **Date:** 2026-12-14
-- **Heard by Ash** on his headset, with speaker 0: very slight pops and stutters, like light static on a phone call. His run was before the demo saved its summary, so we don't know its late and dropped chunks.
-- **Our test of the live path:** his earlier recording went through the demo loop and a real sound card for 19 seconds, with the headset muted. Nothing was late, dropped, or lost. The output equals `StreamingConverter` without a sound card, to the last bit.
+- **Heard by ear** on a headset, with speaker 0: very slight pops and stutters, like light static on a phone call. That run was before the demo saved its summary, so we don't know its late and dropped chunks.
+- **Our test of the live path:** an earlier recording went through the demo loop and a real sound card for 19 seconds, with the headset muted. Nothing was late, dropped, or lost. The output equals `StreamingConverter` without a sound card, to the last bit.
 - **`convert()` gives the same sound offline.** On that recording, the largest difference from streaming is 1.2e-7. So if the pops are in the model's output, they are offline too.
 - **Likely cause, not proven:** the model's pitch is unsteady where nobody speaks clearly. In the quiet half of that recording, it jumped by more than 3 semitones 28 times in about 3 seconds. Each jump moves the pulses of the voice.
+- **Needs a fresh recording.** The two live recordings of 2026-12-14 were removed on purpose. The check needs a new live recording, made with `--record`.
 - **How to settle it:** run the demo with `--record`. Listen to the saved `output` and `offline` files, and read the summary.
 
 | Summary | Pops in the `offline` file? | Then the cause is |
@@ -591,7 +592,7 @@ Two of its three voice heights were made by a tool.
 
 - **Date:** 2026-12-14
 - **Why:** friends reviewed the repo and found it hard to navigate. The README sent a newcomer through about 14,500 words, most of it history.
-- **Decision, by Ash:** history moves to `docs/history/`. Nothing is deleted.
+- **Decision:** history moves to `docs/history/`. Nothing is deleted.
     - `DECISIONS.md` has one line for each decision, plus the open items. The details go into this file.
     - `PLAN.md` has only what comes next. The finished phases are in `PHASES_0_TO_2.md`.
     - The README is for users. `DEVELOPING.md` is for developers.
@@ -602,14 +603,14 @@ Two of its three voice heights were made by a tool.
 
 - **Date:** 2026-12-14
 - **The second user:** a friend's Python app swaps faces in recorded music videos. It wants to `import dareda` to swap the voices too.
-- **Decision, by Ash:** the repo is dev: the tests, the PyTorch reference, the trainer copy, the tools, and the live demo. The `dareda` package is prod: other apps install it with pip.
+- **Decision:** the repo is dev: the tests, the PyTorch reference, the trainer copy, the tools, and the live demo. The `dareda` package is prod: other apps install it with pip.
 - **Why strict rules for prod:** `dareda` runs inside other people's apps. So it never changes global settings (thread counts, PyTorch or ONNX Runtime global flags, logging setup), never prints, and never opens sound devices.
 - **The reference is different on purpose.** Its `convert()` changes global settings so that tests repeat exactly (D17). The engine must not copy that.
 
 ## D55: One call for recorded media
 
 - **Date:** 2026-12-14
-- **Decision, by Ash:** Phase 5 also adds `dareda.convert_file(input, output, voice=...)`.
+- **Decision:** Phase 5 also adds `dareda.convert_file(input, output, voice=...)`.
 - **It must** take common sample rates, and line the output up with the input by shifting out the fixed delay. Then a video app can put the sound straight back under the picture.
 - **To settle in Phase 5:** which file types it reads. The engine has no package for audio files.
 
@@ -617,7 +618,7 @@ Two of its three voice heights were made by a tool.
 
 - **Date:** 2026-12-14
 - **The problem:** host apps often already use `onnxruntime-gpu` or `onnxruntime-directml`. They install into the same folder as `onnxruntime`, so two of them together break both (D12).
-- **Decision, by Ash:** plan install options instead of one fixed dependency.
+- **Decision:** plan install options instead of one fixed dependency.
 - **Options:** `dareda[cpu]`, `dareda[gpu]`, and `dareda[directml]`, or a check at import time with a clear error.
 - **Decide in Phase 5 or 7,** and test `dareda` with each variant.
 - **Then also change** the test that pins the run-time dependencies, and the offline install folder of D3.
@@ -626,13 +627,13 @@ Two of its three voice heights were made by a tool.
 
 - **Date:** 2026-12-14
 - **Options:** a wheel file, installing from the private GitHub repo, or a package index.
-- **Decide in Phase 7.** Publishing anywhere public waits for Ash's license review (D9).
+- **Decide in Phase 7.** Publishing anywhere public waits for the license review (D9).
 
 ## D58: Exhaustive tests
 
 - **Date:** 2026-12-14
 - **Why:** five slow tests ran every chunk size in both number types. That was 130 tests and about 214 seconds, on every full run.
-- **Decision, by Ash:** keep them all, but mark most as `exhaustive`. The quick and the full runs skip them. The push run (`tools/run_tests.py push`) has them.
+- **Decision:** keep them all, but mark most as `exhaustive`. The quick and the full runs skip them. The push run (`tools/run_tests.py push`) has them.
 - **What every run keeps:** random sizes in float64 and float32, and 1-frame chunks in float64. For the stacks, only the speech clip. The whole-chain test keeps every size.
 - **Proof that nothing is lost:** six wrong changes in the streaming code were caught by the full set before, and by the everyday set after.
 - **Also removed:** a duplicate join setting, the trainer version text test, and the "settings of zero" test. A dependency rule replaced the sound card test.
@@ -643,7 +644,7 @@ Two of its three voice heights were made by a tool.
 
 ### High notes drop out (from D21)
 
-- **Heard by Ash:** on the sung scale, notes cut in and out from about note 10 or 11.
+- **Heard by ear:** on the sung scale, notes cut in and out from about note 10 or 11.
 - **If a voice model is ever trained for singing:** its training audio should include high singing.
 
 A drop-out here means the sound falls more than 6 dB below its loudest point inside one steady note. The input clip varies by less than 1 dB.
@@ -679,7 +680,7 @@ The scale also drops out more because it starts with nothing before it. After 5.
 
 ### Clicks and buzz with the codebook off (from D24)
 
-- **Heard by Ash in `09_sung_scale_codebook_off`:** faint clicks throughout. Notes get fainter and buzz a little from about note 15 or 16. Note 22 (880 Hz) cuts out.
+- **Heard by ear in `09_sung_scale_codebook_off`:** faint clicks throughout. Notes get fainter and buzz a little from about note 15 or 16. Note 22 (880 Hz) cuts out.
 - **So** turning the codebook off is not a clean fix.
 
 #### Clicks
@@ -688,7 +689,7 @@ The scale also drops out more because it starts with nothing before it. After 5.
 - Both have short bursts above 4 kHz, about 1 ms long: 10 in `09` and 8 in `05`. The input has none.
 - Five of them fall at the same moments in both files, at the start of notes 4 to 8. So those are in `05` too, and not caused by the codebook. The drop-outs don't hide them, because they come before note 10.
 - The other five in `09` are in notes 5 to 10 and are not in `05`.
-- **Open:** we found none after note 10, but Ash hears clicks throughout. These bursts may not be all of what he hears.
+- **Open:** we found none after note 10, but clicks are heard throughout. These bursts may not be all of what is heard.
 
 #### Buzz
 
@@ -708,7 +709,7 @@ The scale also drops out more because it starts with nothing before it. After 5.
 
 ### A codebook strength setting (from D25)
 
-- **Idea, from Ash:** a setting from 0 (codebook off) to 1 (full), so a host can trade some voice likeness for steadier high notes.
+- **Idea:** a setting from 0 (codebook off) to 1 (full), so a host can trade some voice likeness for steadier high notes.
 - **To check first:** whether the trainer's math allows blending the codebook output with the original sound features.
 - **First look at the code, not tested:** both have the same shape, so a blend is possible. They have different sizes (the codebook's are scaled to length 1), so the originals would need the same scaling first.
 - **Known limit:** off is not clean (D24), so a middle value may not be clean either. Listen before adding it.

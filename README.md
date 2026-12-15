@@ -183,7 +183,7 @@ Add `--streaming` to convert it in small pieces, as the live demo does. The resu
 | Problem | What to do |
 | --- | --- |
 | `uv` is "not found" | Close Git Bash and open it again. If that doesn't help, repeat step 1. |
-| `Repository not found` when cloning | Your GitHub account has no access yet. Ask Ash. |
+| `Repository not found` when cloning | Your GitHub account has no access yet. Ask the repo owner. |
 | `fetch_models.py` says `FAILED` | Check your internet, then run it again. It only downloads what is missing or wrong. |
 | Tests say `skipped`, or a tool can't find a model file | The model files are missing. Repeat step 4. |
 | The demo says several devices match | Use the number from `--list-devices` instead of the name. |
@@ -194,7 +194,7 @@ Add `--streaming` to convert it in small pieces, as the live demo does. The resu
 
 - **Your voice stays on your computer.** Dareda never uses the internet while it runs. Only the setup downloads things.
 - **Never share a voice model of a real person,** or a recording of one. Keep them in `models/`, which Git ignores.
-- **Licenses:** see [docs/LICENSE_REVIEW.md](docs/LICENSE_REVIEW.md). Ask Ash before you share anything outside the team.
+- **Licenses:** see [docs/LICENSE_REVIEW.md](docs/LICENSE_REVIEW.md). Ask first before you share anything outside the team.
 
 ## More to read
 

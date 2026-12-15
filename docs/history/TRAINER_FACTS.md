@@ -79,16 +79,16 @@ These were read from the trainer source. Verify each one with a test before you 
 
 ### Models for development
 
-- Use `assets/pretrained/151_checkpoint_libritts_r_200_02750000.pt.gz` until Ash's trained model is ready.
+- Use `assets/pretrained/151_checkpoint_libritts_r_200_02750000.pt.gz` until a trained model is ready.
 - The phone extractor and pitch estimator weights live in `assets/pretrained/` too. The engine needs them at run time.
 
 ## Early decisions (raise in Phase 0)
 
-Ash has decided the engine language. Raise the other three as questions with options and a recommendation. Log all four in `docs/DECISIONS.md`.
+The engine language is decided. Raise the other three as questions with options and a recommendation. Log all four in `docs/DECISIONS.md`.
 
 | Decision | Options | Recommendation |
 | --- | --- | --- |
 | Engine language | **Decided: Python.** | Run time uses NumPy and ONNX Runtime only. PyTorch is dev-only: the reference, fixtures, and ONNX export. If a part won't export to ONNX cleanly, write that part in NumPy. |
 | Offline packaging | Wheelhouse folder · bundled Python · installer | A release folder with `wheels/` (a *wheelhouse*: pre-downloaded install files for `dareda`, `numpy`, and `onnxruntime`) plus `models/`. Install with `pip install --no-index --find-links wheels dareda`. |
 | Host interface | Python class · C library · local socket | Python class `dareda.Engine`: `Engine(model_folder, sample_rate=48000)`, `process(chunk)`, `set_speaker`, `set_pitch_shift`, `set_formant_shift`, `latency`, `reset()`. Input and output are float32 mono NumPy arrays. Same samples out as in, after a fixed delay. |
-| Supported Python versions | One version · a small range | Match the host app's Python version, plus one newer. NumPy and ONNX Runtime install files are built per Python version, so the wheelhouse must include the host's version. Ask Ash which version the host app uses. |
+| Supported Python versions | One version · a small range | Match the host app's Python version, plus one newer. NumPy and ONNX Runtime install files are built per Python version, so the wheelhouse must include the host's version. Ask which version the host app uses. |

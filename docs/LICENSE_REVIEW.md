@@ -1,6 +1,6 @@
 # License review list
 
-**Status: to be checked by Ash**
+**Status: to be checked by a person. Claude never makes license judgments.**
 
 ## BLUF
 
@@ -23,7 +23,7 @@ Nobody has checked any of it yet, and this file draws no conclusions.
 - **What its source says:** copied or linked from the source, and **unverified**. It is not our opinion.
 - **License text in the repo:** whether a file with the full text is in this repo.
 - **New package or model file?** Add a row. `tests/rules/test_license_review.py` fails if one is missing.
-- **Never write a conclusion here.** Ash checks each item from its original source.
+- **Never write a conclusion here.** A person checks each item from its original source.
 
 ## The trainer and our code
 

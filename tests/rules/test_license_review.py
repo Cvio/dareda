@@ -1,4 +1,4 @@
-"""Tests that docs/LICENSE_REVIEW.md lists everything Ash has to check.
+"""Tests that docs/LICENSE_REVIEW.md lists everything a person has to check.
 
 They make no judgment about any license. They only stop a new package or model file
 from coming in unlisted.

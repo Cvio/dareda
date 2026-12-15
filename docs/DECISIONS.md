@@ -15,7 +15,7 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 
 | Item | Decide in | See |
 | --- | --- | --- |
-| Review every license | Ash, before sharing anything | D9 |
+| Review every license | A person, before sharing anything | D9 |
 | Rewrite the Git history or not | Before anyone is added to the repo | None |
 | Which ONNX Runtime package and version the host app uses | Before Phase 4 ends | D12 |
 | Is one flipped pick allowed, if rounding caused it? | Phase 4 | D33 |
@@ -26,8 +26,8 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | Which file types `dareda.convert_file` reads | Phase 5 | D55 |
 | How others get `dareda`: a wheel, the private repo, or a package index | Phase 7 | D57 |
 | Window toolkit for the desktop app. Tkinter is recommended. | Phase 5b | D51 |
-| Light pops in the live demo. The cause is not proven. | When Ash has a `--record` run | D52 |
-| Slight robotic tone (low priority) | When Ash has a trained voice | D46 |
+| Light pops in the live demo. The cause is not proven. | Needs a fresh live recording, made with `--record` | D52 |
+| Slight robotic tone (low priority) | When there is a trained voice | D46 |
 | High notes cut out on singing (after Phase 7) | When Phase 7 is done | D37 |
 | On speech, 23% of voiced frames are over 50 cents off the input pitch | No date | D22 |
 
@@ -43,7 +43,7 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D6 | We keep five small trainer files in `reference/upstream/`. |
 | D7 | The dev packages are the ones the trainer imports. PyTorch is the CPU build. |
 | D8 | The trainer is loaded only through `load_trainer()`. |
-| D9 | Ash reviews all licenses himself. The repo only keeps a list. |
+| D9 | A person reviews all licenses. Claude never judges them. The repo only keeps a list. |
 | D10 | We turn off the dropout that the trainer leaves on. Without this, no output repeats. |
 | D11 | Tests use speaker 0. |
 | D12 | The engine's delay is fixed and exactly reported. It must work with the host's ONNX Runtime. |

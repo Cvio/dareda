@@ -96,9 +96,9 @@ Sound goes through the reference in this order:
 - **Don't copy `convert()` into the engine.** It changes global settings on purpose, so that tests repeat exactly.
 - **The reference may import `dareda`.** `dareda` never imports the reference.
 - **Never loosen a tolerance** to make a test pass. The limits are in D26.
-- **No new package** without asking Ash. At run time, the engine uses only NumPy and ONNX Runtime.
+- **No new package** without asking first. At run time, the engine uses only NumPy and ONNX Runtime.
 - **Never commit** model files, recordings, or a voice model of a real person.
-- **Licenses:** add anything new to [LICENSE_REVIEW.md](LICENSE_REVIEW.md). Ask Ash before sharing.
+- **Licenses:** add anything new to [LICENSE_REVIEW.md](LICENSE_REVIEW.md). Ask first before sharing.
 
 ## Traps
 
@@ -116,6 +116,6 @@ Sound goes through the reference in this order:
 | [PLAN.md](PLAN.md) | What we build next, and why. It ends with a word list. |
 | [DECISIONS.md](DECISIONS.md) | Every choice in one line, and the open items |
 | [NOISE_SPEC.md](NOISE_SPEC.md) | How the noise generator works, exactly |
-| [LICENSE_REVIEW.md](LICENSE_REVIEW.md) | The licenses that Ash still has to check |
+| [LICENSE_REVIEW.md](LICENSE_REVIEW.md) | The licenses that a person still has to check |
 | [CLAUDE.md](../CLAUDE.md) | Rules for the AI assistant, and facts about the trainer's code |
 | [history/](history/) | How we got here: step notes, the full decision log, and the finished phases |

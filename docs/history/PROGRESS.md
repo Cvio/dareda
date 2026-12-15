@@ -4,7 +4,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams, and a live demo runs it in real time. The phase review is with Ash.
+Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams, and a live demo runs it in real time. The phase review is under way.
 
 ## Outline
 
@@ -54,7 +54,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams
 - **Built:** `reference/upstream/` with four trainer files and `SOURCE.md`. Step 4 added a fifth, `README.md`.
 - **Tested:** each file matches the Git ID Hugging Face publishes, and the SHA-256 in `SOURCE.md`. A copy with Windows line endings is rejected.
 - **Correction:** `__main__.py` has 170,651 characters, not about 137,000. About 70,000 are unreviewed, not 37,000. `CLAUDE.md` and `PLAN.md` are corrected.
-- **For step 3:** the trainer lists `torchaudio` (below 2.9), `tqdm`, `tensorboard`, `soundfile`, and `pyworld` as well as PyTorch and NumPy. Each one we add needs Ash's OK.
+- **For step 3:** the trainer lists `torchaudio` (below 2.9), `tqdm`, `tensorboard`, `soundfile`, and `pyworld` as well as PyTorch and NumPy. Each one we add needs an OK first.
 
 ## Step 3 notes
 
@@ -68,7 +68,7 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams
 - **Built:** a license table. On 2026-12-14 it became `docs/LICENSE_REVIEW.md`, a to-check list without judgments (D9).
 - **Tested:** every package a `dareda` install brings has a row, and so does every pretrained file.
 - **Fixed:** a wrong comment in `upstream.py` about the name `__main__`.
-- **Open:** Ash's review of the list.
+- **Open:** a person's review of the list.
 - **For Phase 4:** exported ONNX files need their own rows. Add them to the inventory test.
 
 ## Phase 1 steps
@@ -121,8 +121,8 @@ Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams
 
 ## Phase 1, step 5 notes
 
-- **Heard by Ash:** speech converts well. The start of the stream is clean.
-- **Found by Ash:** on the wide pitch-range clip, high notes cut in and out. Speech does not. The numbers are in the notes at the end of `DECISIONS.md`.
+- **Heard by ear:** speech converts well. The start of the stream is clean.
+- **Found by ear:** on the wide pitch-range clip, high notes cut in and out. Speech does not. The numbers are in the notes at the end of `DECISIONS.md`.
 - **Lesson:** an average over a whole note hid the drop-outs. Check inside each note, in small steps.
 - **Reading fixture differences:** a tiny, even difference on another CPU is rounding. Suspect a bug if it is large, sits in one stretch, or the seed or versions in the records don't match.
 - **Open:** pitch on speech (D22).
@@ -141,7 +141,7 @@ This list may change as we learn more.
 | 6 | Feature alignment | Done, understanding checked |
 | 7 | Vocoder | Done, understanding checked |
 | 8 | The whole chain | Done, understanding checked |
-| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Done, understanding checked. The review is with Ash. |
+| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Done, understanding checked. The review is under way. |
 
 ## Goal correction
 
@@ -286,7 +286,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Bug found by the long stream:** at a low pitch, a 10 ms chunk can hold no pitch mark, and PyTorch's FFT crashes on nothing. Fixed, with its own small test. The five-clip batch had hidden it, because one clip always had a mark.
 - **Lesson:** a batch can hide what one stream does. Test one stream alone, in the smallest chunks.
 - **For Phase 4:** check that the engine also handles a chunk without marks.
-- **Heard by Ash:** his own voice converts well, with a slight robotic tone (D46).
+- **Heard by ear:** a developer's own voice converts well, with a slight robotic tone (D46).
 
 ## Phase 2, step 8 notes
 
@@ -307,9 +307,9 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Expected total delay:** about 160 ms. The readout can be 10 to 20 ms higher, because the sound card delivers in blocks.
 - **Found:** the trainer works out some weights again on every call. Preparing them once roughly halves the time in 10 ms chunks (D49).
 - **Found by breaking the code on purpose:** four holes in the loop's tests, now closed.
-- **Heard by Ash** on his headset, speaker 0: a different voice, a very small delay, steady, and the last word came out after Ctrl+C. Overall good. There were very slight pops, like light static.
+- **Heard by ear** on a headset, speaker 0: a different voice, a very small delay, steady, and the last word came out after Ctrl+C. Overall good. There were very slight pops, like light static.
 - **The pops:** our live path adds none in our test, and `convert()` gives the same sound offline. The model's unsteady pitch in quiet parts is the likely cause, but it is not proven (D52).
 - **Added after that:** each run saves its summary in `models/listening/`. `--record` also saves the voice, the live output, and an offline conversion.
 - **`convert()` can now use any speaker.** Its default stays 0, so the golden files did not change.
 - **Found:** one pitch pick flipped on real speech between two math settings. After that frame, the samples never match again, although the sound is as good. The note is in D33, for Phase 4.
-- **On Ash's laptop:** Windows plays sound through the TV by default. So the demo needs `--headphones headset`.
+- **On the development laptop:** Windows plays sound through the TV by default. So the demo needs `--headphones headset`.

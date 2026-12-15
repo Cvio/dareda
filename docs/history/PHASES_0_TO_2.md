@@ -20,7 +20,7 @@ We set up the project and make the decisions that shape everything else. The eng
 
 - **The repo and folders.** A clear layout, so every later file has a home.
 - **An untouched copy of the trainer.** Kept read-only, so we can always compare against the original. We record its commit and a fingerprint (a *hash*: a short code that changes if even one byte of the file changes).
-- **A license list.** [LICENSE_REVIEW.md](../LICENSE_REVIEW.md) lists what Ash has to check. It draws no conclusions.
+- **A license list.** [LICENSE_REVIEW.md](../LICENSE_REVIEW.md) lists what a person has to check. It draws no conclusions.
 - **DECISIONS.md.** A log of each choice and why. Future you, and future Claude sessions, read it instead of re-deciding.
 
 ### How we test it, and why that proves it works
