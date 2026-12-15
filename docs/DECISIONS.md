@@ -98,6 +98,9 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D61 | `fetch_models.py --training` gets the trainer's training assets. Opt-in, dev-only, checked by hash. |
 | D62 | The tiny-train test runs on CPU, is `exhaustive`, and checks the output by numbers. Listening is a separate manual step. |
 | D63 | Dareda is its own engine. Our code is named by what it does. Beatrice 2 is named only as the trainer, the upstream source, and credit. |
+| D64 | Model file layouts share one ConvNeXt stack function. Each file's differences are clear parameters, not hidden special cases. |
+| D65 | Output checks compare raw outputs, such as the pitch logits, and exactly where the math allows. |
+| D66 | Never pipe pytest into another command when its result matters. Use `tools/run_tests.py` before a commit. |
 
 ## Adding one
 

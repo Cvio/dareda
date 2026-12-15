@@ -143,6 +143,8 @@ Do these in order, then stop. Don't start the next phase until the developer say
 - **Fixtures** (saved test files) come from a script in `tools/`. They must regenerate the same way. Keep them small.
 - **Test names** say what behavior they check, such as `test_streaming_matches_offline`.
 - **Break it on purpose:** after a step, change the code in small wrong ways. A test must notice each one.
+- **Never pipe pytest into another command when its result matters.** Save its output to a file and check pytest's own exit code before committing.
+  `tools/run_tests.py` does both, so use it before a commit.
 
 ## Git workflow
 

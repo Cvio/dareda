@@ -679,6 +679,25 @@ Two of its three voice heights were made by a tool.
 - **Kept as they are:** everything in `reference/upstream/`, the license files and their names, and the trainer's own names. Those are the `beatrice_trainer` package, the files and folders it writes, TOML keys, and URLs. Our loader must read them exactly.
 - **Docs mention Beatrice 2 only** as the trainer that makes the voice models, the source of the upstream copy, and credit to its authors.
 
+## D64: One shared ConvNeXt stack layout
+
+- **Date:** 2026-12-15
+- **Decision:** `convnext_stack_layout()` in `src/dareda/model_folder.py` lists the arrays of one ConvNeXt stack. The phone extractor and the pitch estimator both use it.
+- **Differences are parameters.** In the file, the only difference is self-attention: `attention_heads`, 0 for none. The pitch estimator's pre- and post-scale folds change no shapes. So they are a parameter of the reference builder (`undo_folds(stack, scaled=...)`), not of the layout.
+- **Pulled out first,** with step 1's tests passing unchanged.
+
+## D65: Output checks compare raw outputs
+
+- **Date:** 2026-12-15
+- **Decision:** the pitch estimator's check compares its raw logits, before a bin is picked. A small logit error could flip which bin wins, so this is the stronger test.
+- **Exact where the math allows.** Without attention, the trainer rounds nothing a second time. So the pitch estimator matches the plain float16 golden (D59) bit for bit, as predicted.
+
+## D66: Pytest results are never piped
+
+- **Date:** 2026-12-15
+- **Why:** a full run piped into `tail` gave `tail`'s exit code, and its output file held no pass count. A commit went ahead without a shown result.
+- **Decision:** never pipe pytest into another command when its result matters. Save its output to a file, and check pytest's own exit code before committing. `tools/run_tests.py` does both, so it is used before a commit. The rule is in CLAUDE.md's testing rules.
+
 ## Notes for a possible future singing project
 
 **Low priority until Phase 7 is done,** then higher, because of the music videos (D54). Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.

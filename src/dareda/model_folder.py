@@ -24,6 +24,67 @@ KERNEL_SIZE = 17
 BLOCKS = 20
 HEADS = 4
 
+# The pitch estimator (the trainer's `PitchEstimator` defaults).
+PITCH_INSTFREQ_CHANNELS = 192
+PITCH_CORR_CHANNELS = 256
+PITCH_BINS = 448
+PITCH_CHANNELS = 192
+PITCH_INTERMEDIATE_CHANNELS = 2 * PITCH_CHANNELS
+PITCH_BLOCKS = 9
+PITCH_EMBED_KERNEL_SIZE = 3
+PITCH_KERNEL_SIZE = 33
+
+
+def convnext_stack_layout(
+    prefix: str,
+    channels: int,
+    intermediate_channels: int,
+    blocks: int,
+    embed_kernel_size: int,
+    kernel_size: int,
+    attention_heads: int,
+) -> Layout:
+    """Return the arrays of one ConvNeXt stack, in the order the trainer writes them.
+
+    Both the phone extractor and the pitch estimator use this stack. Their only
+    difference in the file is self-attention: `attention_heads` is 0 for none.
+    Norms and scales folded into other weights by the trainer change no shapes.
+    """
+    layout: Layout = [
+        (f"{prefix}.embed.weight", (channels, channels, embed_kernel_size)),
+        (f"{prefix}.embed.bias", (channels,)),
+        (f"{prefix}.norm.weight", (channels,)),
+        (f"{prefix}.norm.bias", (channels,)),
+    ]
+    for block in range(blocks):
+        name = f"{prefix}.convnext.{block}"
+        if attention_heads:
+            head_channels = channels // attention_heads
+            layout += [
+                # Grouped by head. Query and key are already scaled by
+                # 1 / sqrt(sqrt(head_channels)).
+                (
+                    f"{name}.mha.in_proj_weight",
+                    (attention_heads, 3, head_channels, channels),
+                ),
+                (f"{name}.mha.in_proj_bias", (attention_heads, 3, head_channels)),
+                (f"{name}.mha.out_proj.weight", (channels, channels)),
+                (f"{name}.mha.out_proj.bias", (channels,)),
+            ]
+        layout += [
+            (f"{name}.dwconv.weight", (channels, 1, kernel_size)),
+            (f"{name}.dwconv.bias", (channels,)),
+            (f"{name}.pwconv1.weight", (intermediate_channels, channels)),
+            (f"{name}.pwconv1.bias", (intermediate_channels,)),
+            (f"{name}.pwconv2.weight", (channels, intermediate_channels)),
+            (f"{name}.pwconv2.bias", (channels,)),
+        ]
+    layout += [
+        (f"{prefix}.final_layer_norm.weight", (channels,)),
+        (f"{prefix}.final_layer_norm.bias", (channels,)),
+    ]
+    return layout
+
 
 def phone_extractor_layout() -> Layout:
     """Return the arrays of `phone_extractor.bin`, in the order they are written."""
@@ -36,34 +97,47 @@ def phone_extractor_layout() -> Layout:
         shape = (channels[number + 1], channels[number], kernel)
         layout.append((f"feature_extractor.conv{number}.weight", shape))
 
+    layout += convnext_stack_layout(
+        "backbone",
+        channels=hidden,
+        intermediate_channels=INTERMEDIATE_CHANNELS,
+        blocks=BLOCKS,
+        embed_kernel_size=EMBED_KERNEL_SIZE,
+        kernel_size=KERNEL_SIZE,
+        attention_heads=HEADS,
+    )
     layout += [
-        ("backbone.embed.weight", (hidden, hidden, EMBED_KERNEL_SIZE)),
-        ("backbone.embed.bias", (hidden,)),
-        ("backbone.norm.weight", (hidden,)),
-        ("backbone.norm.bias", (hidden,)),
-    ]
-    head_channels = hidden // HEADS
-    for block in range(BLOCKS):
-        name = f"backbone.convnext.{block}"
-        layout += [
-            # Grouped by head. Query and key are already scaled by
-            # 1 / sqrt(sqrt(head_channels)).
-            (f"{name}.mha.in_proj_weight", (HEADS, 3, head_channels, hidden)),
-            (f"{name}.mha.in_proj_bias", (HEADS, 3, head_channels)),
-            (f"{name}.mha.out_proj.weight", (hidden, hidden)),
-            (f"{name}.mha.out_proj.bias", (hidden,)),
-            (f"{name}.dwconv.weight", (hidden, 1, KERNEL_SIZE)),
-            (f"{name}.dwconv.bias", (hidden,)),
-            (f"{name}.pwconv1.weight", (INTERMEDIATE_CHANNELS, hidden)),
-            (f"{name}.pwconv1.bias", (INTERMEDIATE_CHANNELS,)),
-            (f"{name}.pwconv2.weight", (hidden, INTERMEDIATE_CHANNELS)),
-            (f"{name}.pwconv2.bias", (hidden,)),
-        ]
-    layout += [
-        ("backbone.final_layer_norm.weight", (hidden,)),
-        ("backbone.final_layer_norm.bias", (hidden,)),
         ("head.weight", (PHONE_CHANNELS, hidden, 1)),
         ("head.bias", (PHONE_CHANNELS,)),
+    ]
+    return layout
+
+
+def pitch_estimator_layout() -> Layout:
+    """Return the arrays of `pitch_estimator.bin`, in the order they are written."""
+    channels = PITCH_CHANNELS
+    layout: Layout = []
+    # Two small input layers for each kind of pitch feature.
+    kinds = (("instfreq", PITCH_INSTFREQ_CHANNELS), ("corr", PITCH_CORR_CHANNELS))
+    for kind, inputs in kinds:
+        layout += [
+            (f"{kind}_embed_0.weight", (channels, inputs, 1)),
+            (f"{kind}_embed_0.bias", (channels,)),
+            (f"{kind}_embed_1.weight", (channels, channels, 1)),
+            (f"{kind}_embed_1.bias", (channels,)),
+        ]
+    layout += convnext_stack_layout(
+        "backbone",
+        channels=channels,
+        intermediate_channels=PITCH_INTERMEDIATE_CHANNELS,
+        blocks=PITCH_BLOCKS,
+        embed_kernel_size=PITCH_EMBED_KERNEL_SIZE,
+        kernel_size=PITCH_KERNEL_SIZE,
+        attention_heads=0,
+    )
+    layout += [
+        ("head.weight", (PITCH_BINS, channels, 1)),
+        ("head.bias", (PITCH_BINS,)),
     ]
     return layout
 
@@ -92,3 +166,8 @@ def read_arrays(path: Path, layout: Layout) -> dict[str, np.ndarray]:
 def read_phone_extractor(path: Path) -> dict[str, np.ndarray]:
     """Read `phone_extractor.bin`."""
     return read_arrays(path, phone_extractor_layout())
+
+
+def read_pitch_estimator(path: Path) -> dict[str, np.ndarray]:
+    """Read `pitch_estimator.bin`."""
+    return read_arrays(path, pitch_estimator_layout())

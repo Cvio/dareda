@@ -320,6 +320,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 | --- | --- | --- |
 | 1 | Read `phone_extractor.bin` back exactly, in `src/dareda/model_folder.py` | Done |
 | 1b | Check what each phone extractor array means, by its output | Done |
+| 2 | Read `pitch_estimator.bin`, and check it by its output | Done |
 
 ## Phase 3, step 1 notes
 
@@ -337,3 +338,11 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Found:** against the plain float16 golden, one clip was 1.3 times over the D26 float32 limit. The cause is the trainer's second rounding of query and key. No loader could match the plain golden exactly.
 - **Decided:** the golden includes that second rounding, made by the trainer's own dump code (D59). Then the match is exact, bit for bit.
 - **Found by breaking the code on purpose:** two heads swapped in one block, all heads reversed, no transpose, the wrong scale, and scaled values. The exact check caught all five. A head swap moves the output by about 10% of its peak.
+
+## Phase 3, step 2 notes
+
+- **Shared layout first (D64):** `convnext_stack_layout()` now lists one ConvNeXt stack. Step 1's tests passed unchanged after the move.
+- **Built:** `pitch_estimator_layout()` and `read_pitch_estimator()`. The reference builder `pitch_estimator_from_arrays()` sets the folded scales back to 1.
+- **Exact (D65):** the raw pitch logits match the plain float16 golden bit for bit, on all five clips. The pitch estimator has no attention, so the trainer rounds nothing twice.
+- **Found by breaking the code on purpose (8 of 8 caught):** 8 blocks, kernel 31, embed kernel 1, the two input kinds in swapped order, embed names swapped, the pre-scale or post-scale applied twice, and attention added.
+- **Rule added (D66):** pytest results are never piped. Use `tools/run_tests.py` before a commit.
