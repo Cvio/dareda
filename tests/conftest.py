@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.convert import convert
-from beatrice_ref.load_model import PRETRAINED_FOLDER, load_converter
-from beatrice_ref.files import read_clip
+from torch_ref.convert import convert
+from torch_ref.load_model import PRETRAINED_FOLDER, load_converter
+from torch_ref.files import read_clip
 from matching import CLIPS_FOLDER, largest_errors, pick_margins, real_stacks
 
 

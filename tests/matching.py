@@ -10,7 +10,7 @@ from unittest import mock
 import numpy as np
 import pytest
 import torch
-from beatrice_ref.files import read_clip
+from torch_ref.files import read_clip
 from dareda.noise import Stream, noise
 
 # Cut sizes in frames. The last one is a fixed list of random sizes.

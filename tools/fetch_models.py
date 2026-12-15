@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "reference"))
 
-from beatrice_ref.model_files import MODEL_SHA256, PRETRAINED_FOLDER
+from torch_ref.model_files import MODEL_SHA256, PRETRAINED_FOLDER
 
 TRAINER_COMMIT = "f34836de014b86956096878aecb8d3b17feaaa0b"
 SOURCE = (

@@ -23,7 +23,7 @@ The name is Japanese for "guess who?".
 - **Offline and real time.** It works in small pieces of sound, so you hear the result a moment later.
 - **Two parts.** This repo is the workshop, where we build and test. The `dareda` package is the product: other Python apps will install it, and use `import dareda`.
 - **No window to click yet.** A desktop app is planned.
-- **Built from Beatrice 2,** an open voice project. We call its code "the trainer".
+- **Its own engine.** It runs voice models made with the Beatrice 2 trainer, an open voice project by Project Beatrice. We call that code "the trainer", and we thank its authors.
 
 ## Status
 

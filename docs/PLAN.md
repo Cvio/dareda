@@ -2,7 +2,7 @@
 
 ## BLUF
 
-We will build Dareda (だーれだ, Japanese for "guess who?"), a small engine that changes a voice in real time, using the open Beatrice 2 trainer code as the source of truth. The engine is plain Python: NumPy and ONNX Runtime at run time, with no PyTorch in the shipped package. Nine phases take us from "convert one file" to "engine running inside an app," and every phase is proven by a test against a trusted version.
+We will build Dareda (だーれだ, Japanese for "guess who?"), its own small engine that changes a voice in real time. It runs voice models made by the open Beatrice 2 trainer. The trainer's code is the source of truth for what those models compute. The engine is plain Python: NumPy and ONNX Runtime at run time, with no PyTorch in the shipped package. Nine phases take us from "convert one file" to "engine running inside an app," and every phase is proven by a test against a trusted version.
 
 ## Outline
 
@@ -186,7 +186,7 @@ dareda.convert_file("in.wav", "out.wav", voice="models/voice")   # recorded
 
 ## Phase 5b: Build the desktop app
 
-Dareda should run with or without a window, like Beatrice 2. We build an app on top of `dareda.Engine`. The engine knows nothing about the app (D51).
+Dareda should run with or without a window. We build an app on top of `dareda.Engine`. The engine knows nothing about the app (D51).
 
 It is called 5b so that every older note about Phases 6 and 7 stays right.
 
@@ -334,7 +334,7 @@ These risks are worth watching. Each has a backup plan.
 | Risk | What could happen | Backup plan |
 | --- | --- | --- |
 | Unread export code | The model files hold something we don't expect yet. | Phase 3 starts by reading the rest of `__main__.py`, before any loader code. |
-| Attention window | Our window differs from the official engine, so our output sounds slightly different from Beatrice's. | Keep the window a setting. Compare by ear against the official VST. |
+| Attention window | Our window differs from the official engine, so our output sounds slightly different from the official Beatrice 2 engine. | Keep the window a setting. Compare by ear against the official VST. |
 | Licenses are not reviewed yet | Something is shared before it was checked. | A person checks [LICENSE_REVIEW.md](LICENSE_REVIEW.md) first. Nothing goes into `dist/` without asking first. |
 | ONNX export trouble | Causal attention or a sound-processing step won't export cleanly. | Rewrite that step with an explicit cache, or write it directly in NumPy. |
 | Python speed | Python's per-call overhead makes 10 ms chunks too slow. | Fewer, bigger ONNX calls. If still slow, 20 ms blocks at the cost of 10 ms more delay. |

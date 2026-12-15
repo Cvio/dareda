@@ -2,7 +2,7 @@
 
 ## BLUF
 
-This repo builds **Dareda** (だーれだ, Japanese for "guess who?"), a small, offline, real-time voice converter for conversation, based on the Beatrice 2 trainer.
+This repo builds **Dareda** (だーれだ, Japanese for "guess who?"), its own small, offline, real-time voice converter for conversation. It runs voice models made by the Beatrice 2 trainer.
 Work test-first, one small step at a time, and teach the developer you're working with as you go.
 
 Each developer's working style and writing format live in their own `~/.claude/CLAUDE.md`. The writing rules below apply to everyone.
@@ -100,7 +100,7 @@ Do these in order, then stop. Don't start the next phase until the developer say
 
 **Code**
 
-- Never edit `reference/upstream/`. Changes go in `reference/beatrice_ref/`.
+- Never edit `reference/upstream/`. Changes go in `reference/torch_ref/`.
 - Never import PyTorch in `src/dareda/`. Never put window code there either.
 - The reference may import `dareda`. `dareda` must never import the reference.
 - No network calls, downloads, or telemetry in engine or host code. Dev tools may download during setup.
@@ -109,6 +109,7 @@ Do these in order, then stop. Don't start the next phase until the developer say
 - The engine's delay is fixed and exactly reported. It never changes with chunk size or load.
 - Nothing in the engine's design may force new arrays on every `process()` call.
 - Write plain, typed, documented Python. Other developers will read it. No clever tricks.
+- Dareda is its own engine. Name our code by what it does, not after Beatrice 2. Mention Beatrice 2 only as the trainer, the upstream source, and credit. Never rename the trainer's own names, `reference/upstream/`, or license files.
 
 **Prod: the `dareda` package**
 
@@ -167,13 +168,13 @@ The repo is private on GitHub: `Cvio/dareda`. Work on `main`.
 | Release folder | `dareda-<version>/` |
 
 - Code, file names, and paths stay ASCII.
-- Call the original project "Beatrice" or "the trainer".
+- Call the Beatrice 2 trainer "the trainer".
 
 ## Trainer facts
 
 All model code is in `reference/upstream/beatrice_trainer/__main__.py`. Our copy is pinned to commit `f34836de014b86956096878aecb8d3b17feaaa0b`, version 2.0.0-rc.0.
 
-The streaming code in `reference/beatrice_ref/` is the tested description of how the model works. These facts are not tested yet. Check each one with a test before you depend on it.
+The streaming code in `reference/torch_ref/` is the tested description of how the model works. These facts are not tested yet. Check each one with a test before you depend on it.
 
 - **Unread part:** only the first ~100k of ~171k characters were reviewed. The export code is in the rest. Read it at the start of Phase 3.
 - **Weight format (`dump()`):** raw little-endian arrays, layer by layer, in the order given by `dump_layer` and each module's `dump()`.

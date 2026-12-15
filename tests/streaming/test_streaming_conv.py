@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.streaming_layers import StreamingChain, StreamingConv
-from beatrice_ref.upstream import load_trainer
+from torch_ref.streaming_layers import StreamingChain, StreamingConv
+from torch_ref.upstream import load_trainer
 from matching import CHUNK_SIZES, assert_matches, cut
 
 FRAMES = 200

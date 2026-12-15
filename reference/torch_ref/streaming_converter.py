@@ -13,10 +13,10 @@ from typing import Any, NamedTuple
 import numpy as np
 import torch
 
-from beatrice_ref.convert import repeatable_math
-from beatrice_ref.streaming_join import JoinState, StreamingJoin
-from beatrice_ref.streaming_layers import FRAME_SAMPLES, HISTORY_FRAMES
-from beatrice_ref.streaming_vocoder import (
+from torch_ref.convert import repeatable_math
+from torch_ref.streaming_join import JoinState, StreamingJoin
+from torch_ref.streaming_layers import FRAME_SAMPLES, HISTORY_FRAMES
+from torch_ref.streaming_vocoder import (
     OUTPUT_FRAME_SAMPLES,
     StreamingVocoder,
     VocoderState,

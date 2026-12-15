@@ -1,6 +1,6 @@
 """Smoke tests: the untouched trainer code runs on this machine."""
 
-from beatrice_ref.upstream import load_trainer
+from torch_ref.upstream import load_trainer
 
 
 def test_trainer_builds_the_converter_model() -> None:

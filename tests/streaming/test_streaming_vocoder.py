@@ -4,9 +4,9 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.convert import limited_history
-from beatrice_ref.pitch import nearest_in_table
-from beatrice_ref.streaming_vocoder import StreamingVocoder
+from torch_ref.convert import limited_history
+from torch_ref.pitch import nearest_in_table
+from torch_ref.streaming_vocoder import StreamingVocoder
 from dareda.noise import Stream, noise
 from matching import (
     CHUNK_SIZES,

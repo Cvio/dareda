@@ -6,13 +6,13 @@ from typing import Any
 
 import torch
 
-from beatrice_ref.model_files import (
+from torch_ref.model_files import (
     BASE_CHECKPOINT_FILE,
     PHONE_EXTRACTOR_FILE,
     PITCH_ESTIMATOR_FILE,
     PRETRAINED_FOLDER,
 )
-from beatrice_ref.upstream import load_trainer
+from torch_ref.upstream import load_trainer
 
 __all__ = ["PRETRAINED_FOLDER", "load_converter"]
 

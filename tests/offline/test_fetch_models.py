@@ -73,7 +73,7 @@ def test_a_wrong_download_leaves_no_file(tool: ModuleType, source: Path) -> None
 
 
 def test_it_fetches_the_files_the_model_tests_check(tool: ModuleType) -> None:
-    from beatrice_ref.model_files import MODEL_SHA256
+    from torch_ref.model_files import MODEL_SHA256
 
     assert tool.MODEL_SHA256 is MODEL_SHA256
     assert len(MODEL_SHA256) == 3

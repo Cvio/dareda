@@ -5,8 +5,8 @@ from collections.abc import Iterator
 
 import pytest
 import torch
-from beatrice_ref import vocoder
-from beatrice_ref.upstream import load_trainer
+from torch_ref import vocoder
+from torch_ref.upstream import load_trainer
 
 BATCH = 3
 FRAMES = 20

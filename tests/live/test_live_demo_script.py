@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import pytest
 import soundfile
-from beatrice_ref.live import Readout
+from torch_ref.live import Readout
 
 SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "live_demo.py"
 

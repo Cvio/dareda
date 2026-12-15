@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.model_files import MODEL_SHA256
-from beatrice_ref.model_files import PRETRAINED_FOLDER as PRETRAINED
+from torch_ref.model_files import MODEL_SHA256
+from torch_ref.model_files import PRETRAINED_FOLDER as PRETRAINED
 
 pytestmark = pytest.mark.skipif(
     not PRETRAINED.is_dir(),

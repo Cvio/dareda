@@ -4,7 +4,7 @@
 
 ## BLUF
 
-These notes were made from the trainer's source before we wrote any code. The tested code in `reference/beatrice_ref/` has replaced most of them.
+These notes were made from the trainer's source before we wrote any code. The tested code in `reference/torch_ref/` has replaced most of them.
 
 ## Outline
 

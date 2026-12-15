@@ -28,10 +28,10 @@ Both hold a version of the same model:
 
 | Version | Where | Job |
 | --- | --- | --- |
-| The reference | `reference/beatrice_ref/` | Slow, but proven to match the trainer. It uses PyTorch. It never ships. |
+| The reference | `reference/torch_ref/` | Slow, but proven to match the trainer. It uses PyTorch. It never ships. |
 | The engine | `src/dareda/` | Small and fast. This is what ships. So far it holds only the noise generator. |
 
-*The trainer* is the Beatrice 2 code that we started from. An untouched copy is in `reference/upstream/`.
+*The trainer* is the Beatrice 2 trainer. It makes the voice models, and its code defines what they compute. An untouched copy is in `reference/upstream/`.
 
 ## Code map
 
@@ -43,7 +43,7 @@ Sound goes through the reference in this order:
 4. `streaming_vocoder.py` turns the result into 24 kHz sound.
 5. `streaming_converter.py` is the one class that runs steps 2 to 4.
 
-| File in `reference/beatrice_ref/` | What it does |
+| File in `reference/torch_ref/` | What it does |
 | --- | --- |
 | `streaming_converter.py` | `StreamingConverter`, the whole chain in small pieces. Start reading here. |
 | `convert.py` | `convert()`, the whole chain on one complete clip. This is the trusted answer. |

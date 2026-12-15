@@ -5,9 +5,9 @@ from typing import Any
 import numpy as np
 import pytest
 import torch
-from beatrice_ref.files import read_clip
-from beatrice_ref.live import LiveLoop
-from beatrice_ref.streaming_converter import StreamingConverter, stream_clip
+from torch_ref.files import read_clip
+from torch_ref.live import LiveLoop
+from torch_ref.streaming_converter import StreamingConverter, stream_clip
 from matching import CLIPS_FOLDER, assert_matches
 
 CHUNK_MS = 40

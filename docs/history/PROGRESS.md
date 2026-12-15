@@ -83,7 +83,7 @@ Phases 0, 1, and 2 are done: the whole model streams, and a live demo runs it in
 
 ## Phase 1, step 1 notes
 
-- **Built:** `load_converter()` in `reference/beatrice_ref/converter.py`.
+- **Built:** `load_converter()` in `reference/torch_ref/converter.py`.
 - **Tested:** the three downloads match their published hashes. Every weight loads exactly, with none missing or left over.
 - **Found:** the trainer's prenet applies dropout even in eval mode. We turn it off (D10).
 - **Found:** the speaker codebook is skipped unless `enable_hook()` is called. `load_converter()` calls it, and a test checks it.
@@ -100,7 +100,7 @@ Phases 0, 1, and 2 are done: the whole model streams, and a live demo runs it in
 
 ## Phase 1, step 3 notes
 
-- **Built:** `overlap_add()` and `generate_noise()` in `reference/beatrice_ref/vocoder.py`. Both take their random values as input.
+- **Built:** `overlap_add()` and `generate_noise()` in `reference/torch_ref/vocoder.py`. Both take their random values as input.
 - **Built:** `excitation()` and `starting_phase()` in `src/dareda/noise.py`.
 - **Tested:** given the same random values, both copies match the trainer exactly, with no tolerance.
 - **Found:** the trainer's `overlap_add` does not repeat exactly. CPU threads add the pulses in a varying order, which moves results by about 3e-8.
@@ -110,7 +110,7 @@ Phases 0, 1, and 2 are done: the whole model streams, and a live demo runs it in
 
 ## Phase 1, step 4 notes
 
-- **Built:** `convert()` in `reference/beatrice_ref/convert.py`, the script `tools/convert.py`, and `tools/make_fixtures.py`.
+- **Built:** `convert()` in `reference/torch_ref/convert.py`, the script `tools/convert.py`, and `tools/make_fixtures.py`.
 - **Built:** three test clips and their golden outputs in `tests/fixtures/`. Two more were added later (D18). Each golden output has a JSON record of the seed, PyTorch version, and CPU.
 - **Tested:** a whole conversion matches the untouched trainer exactly, given the same random values.
 - **Tested:** on the wide pitch-range clip, the model hears every pitch from 110 Hz to 880 Hz, and a steady wobble.
@@ -223,14 +223,14 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 
 ## Phase 2, step 1 notes
 
-- **Built:** `StreamingConv` and `StreamingChain` in `reference/beatrice_ref/streaming.py`. They cover both convolution classes in the trainer.
+- **Built:** `StreamingConv` and `StreamingChain` in `reference/torch_ref/streaming.py`. They cover both convolution classes in the trainer.
 - **Built:** the matching check in `tests/matching.py`, which also prints the largest errors.
 - **Confirmed:** the history and lookahead formula in `CLAUDE.md`, for every causal convolution shape in the model.
 - **Found:** a layer's warm-up frames pollute the memory of the layers after it. They are now silenced (D28).
 
 ## Phase 2, step 2 notes
 
-- **Built:** `StreamingBlock` and `StreamingStack` in `reference/beatrice_ref/streaming.py`. Blocks with attention are refused for now.
+- **Built:** `StreamingBlock` and `StreamingStack` in `reference/torch_ref/streaming.py`. Blocks with attention are refused for now.
 - **Tested:** the four real stacks without attention match offline, on both clips, at every chunk size. The pitch estimator's stack is 1 frame late. The vocoder's three are 0 frames late.
 - **Memory:** a block's only state is its convolution's state.
 - **Tightest in this step:** the pitch estimator's stack, at about 3% of its float32 limit.
@@ -249,14 +249,14 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 
 ## Phase 2, step 4 notes
 
-- **Built:** `StreamingFrontEnd` and `StreamingPhoneExtractor` in `reference/beatrice_ref/streaming.py`.
+- **Built:** `StreamingFrontEnd` and `StreamingPhoneExtractor` in `reference/torch_ref/streaming.py`.
 - **Tested:** all three clips match offline, from frame 0, at every chunk size. The codebook's picks never change.
 - **Delay:** exactly 40 samples after a frame ends. One sample more or less does not match (D32).
 - **Trap found:** the trainer keeps the phone extractor and pitch estimator in a plain dictionary. So `converter.to(float64)` skips them without a warning. A test must convert them itself, and check the type of the output.
 
 ## Phase 2, step 5 notes
 
-- **Built:** `reference/beatrice_ref/pitch.py`, our copy of the trainer's pitch feature code. It equals the trainer's to the last bit.
+- **Built:** `reference/torch_ref/pitch.py`, our copy of the trainer's pitch feature code. It equals the trainer's to the last bit.
 - **Built:** `StreamingPitchFeatures` and `StreamingPitchEstimator`.
 - **Tested:** all three clips match offline from frame 0, at every chunk size. The picked pitch is the same in every frame.
 - **Delays:** energy is ready 200 samples after a frame ends, and pitch 360. One grid shift serves them and the phone extractor (D32).
@@ -267,7 +267,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 
 ## Phase 2, step 6 notes
 
-- **Built:** `StreamingJoin` in `reference/beatrice_ref/join.py`. Samples go in, and the vocoder's input comes out.
+- **Built:** `StreamingJoin` in `reference/torch_ref/join.py`. Samples go in, and the vocoder's input comes out.
 - **Built:** `convert()` takes `pitch_shift`, `formant_shift`, and `silent_start`.
 - **Tested against the trainer:** what its own `forward()` hands to the vocoder, at every chunk size, for four mixes of settings. They include +12 and -12 semitones of pitch, and formant shifts of +2, -1.5, and +0.5.
 - **Tested by sound:** +12 semitones doubles the pitch of a 150 Hz tone, and -12 halves it. A higher formant shift makes a brighter sound.
@@ -278,7 +278,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 
 ## Phase 2, step 7 notes
 
-- **Built:** `StreamingVocoder` in `reference/beatrice_ref/streaming_vocoder.py`. Joined features go in, and 24 kHz audio comes out.
+- **Built:** `StreamingVocoder` in `reference/torch_ref/streaming_vocoder.py`. Joined features go in, and 24 kHz audio comes out.
 - **Tested against the trainer's own vocoder,** at every chunk size, in float64 and float32. The float64 test covers the final filter too (D45).
 - **What it remembers:** the pitch cycle, the newest pulse shape and filter, and the unfinished ends of the pulses, the noise, and the filtered sound.
 - **Delay:** exactly 601 output samples (D44).
@@ -290,7 +290,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 
 ## Phase 2, step 8 notes
 
-- **Built:** `StreamingConverter` in `reference/beatrice_ref/streaming_converter.py`. 16 kHz samples go in, and 24 kHz samples come out.
+- **Built:** `StreamingConverter` in `reference/torch_ref/streaming_converter.py`. 16 kHz samples go in, and 24 kHz samples come out.
 - **Built:** `stream_clip()`, and `tools/convert.py --streaming`. Both stream a whole file, and add the silence at the end by themselves (D48).
 - **Tested against the trainer's untouched model,** at every chunk size, in float64 and float32, with four mixes of voice and shifts. This closes the float64 note from step 5.
 - **Delay:** exactly 661 output samples. One sample more or less does not match (D47).
@@ -301,7 +301,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 
 ## Phase 2, step 9 notes
 
-- **Built:** `tools/live_demo.py`, and its loop in `reference/beatrice_ref/live.py`.
+- **Built:** `tools/live_demo.py`, and its loop in `reference/torch_ref/live.py`.
 - **Keeps up in real time:** yes, in 40 ms chunks. One minute on a real sound card had an RTF of 0.65, no drops, and no late chunks. It used a virtual audio cable, so it heard almost no sound.
 - **In 10 ms chunks it does not:** the RTF was 1.88, and about half of the input was dropped. The delay stayed small, as planned.
 - **Expected total delay:** about 160 ms. The readout can be 10 to 20 ms higher, because the sound card delivers in blocks.
@@ -333,7 +333,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 ## Phase 3, step 1b notes
 
 - **Why:** step 1 proved we read the bytes, not what they mean. If a trainer wrote the attention heads in another order, all of its tests would still pass.
-- **Built:** `reference/beatrice_ref/from_folder.py` builds the trainer's phone extractor from the arrays our loader read. It undoes how the trainer packs the attention inputs.
+- **Built:** `reference/torch_ref/from_folder.py` builds the trainer's phone extractor from the arrays our loader read. It undoes how the trainer packs the attention inputs.
 - **Found:** against the plain float16 golden, one clip was 1.3 times over the D26 float32 limit. The cause is the trainer's second rounding of query and key. No loader could match the plain golden exactly.
 - **Decided:** the golden includes that second rounding, made by the trainer's own dump code (D59). Then the match is exact, bit for bit.
 - **Found by breaking the code on purpose:** two heads swapped in one block, all heads reversed, no transpose, the wrong scale, and scaled values. The exact check caught all five. A head swap moves the output by about 10% of its peak.

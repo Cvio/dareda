@@ -5,12 +5,12 @@ from typing import Any
 import numpy as np
 import pytest
 import torch
-from beatrice_ref.convert import convert, limited_history
-from beatrice_ref.files import read_clip
-from beatrice_ref.pitch import nearest_in_table
-from beatrice_ref.streaming_layers import HISTORY_FRAMES, SILENT_START_FRAMES
-from beatrice_ref.streaming_converter import StreamingConverter, stream_clip
-from beatrice_ref.upstream import load_trainer
+from torch_ref.convert import convert, limited_history
+from torch_ref.files import read_clip
+from torch_ref.pitch import nearest_in_table
+from torch_ref.streaming_layers import HISTORY_FRAMES, SILENT_START_FRAMES
+from torch_ref.streaming_converter import StreamingConverter, stream_clip
+from torch_ref.upstream import load_trainer
 from matching import (
     CHUNK_SIZES,
     CLIPS_FOLDER,

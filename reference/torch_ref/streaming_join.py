@@ -12,9 +12,9 @@ from typing import Any, NamedTuple
 
 import torch
 
-from beatrice_ref.convert import check_formant_shift
-from beatrice_ref.pitch import PITCH_TABLE
-from beatrice_ref.streaming_layers import (
+from torch_ref.convert import check_formant_shift
+from torch_ref.pitch import PITCH_TABLE
+from torch_ref.streaming_layers import (
     FRAME_SAMPLES,
     HISTORY_FRAMES,
     SILENT_START_FRAMES,

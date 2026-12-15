@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.convert import limited_history
-from beatrice_ref.streaming_join import JoinedFeatures, StreamingJoin
-from beatrice_ref.streaming_layers import GRID_SHIFT, SILENT_START_FRAMES
+from torch_ref.convert import limited_history
+from torch_ref.streaming_join import JoinedFeatures, StreamingJoin
+from torch_ref.streaming_layers import GRID_SHIFT, SILENT_START_FRAMES
 from matching import CHUNK_SIZES, chunk_cases, CLIPS, assert_matches, cut, load_clips
 
 FRAME = 160  # Samples in one 10 ms frame.

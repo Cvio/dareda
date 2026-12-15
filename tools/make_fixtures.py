@@ -15,9 +15,9 @@ import soundfile
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "reference"))
 
-from beatrice_ref.convert import convert
-from beatrice_ref.load_model import PRETRAINED_FOLDER, load_converter
-from beatrice_ref.files import INPUT_SAMPLE_RATE, read_clip, write_record
+from torch_ref.convert import convert
+from torch_ref.load_model import PRETRAINED_FOLDER, load_converter
+from torch_ref.files import INPUT_SAMPLE_RATE, read_clip, write_record
 
 FIXTURES = ROOT / "tests" / "fixtures"
 SEED = 0

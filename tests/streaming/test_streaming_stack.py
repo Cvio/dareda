@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.convert import limited_history
-from beatrice_ref.streaming_layers import HISTORY_FRAMES, StreamingBlock, StreamingStack
-from beatrice_ref.upstream import load_trainer
+from torch_ref.convert import limited_history
+from torch_ref.streaming_layers import HISTORY_FRAMES, StreamingBlock, StreamingStack
+from torch_ref.upstream import load_trainer
 from matching import CHUNK_SIZES, chunk_cases, assert_matches, cut, real_stacks
 
 FRAMES = 200

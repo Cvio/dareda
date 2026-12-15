@@ -29,7 +29,7 @@ SHORT_FOR = [
     "tests",
     "tools",
     "tests/fixtures/clips",
-    "reference/beatrice_ref",
+    "reference/torch_ref",
     "reference/upstream",
     "reference/upstream/beatrice_trainer",
 ]
@@ -37,7 +37,7 @@ SHORT_FOR = [
 # These are not in Git. A reader makes them, a later phase does, or they are in the
 # trainer download next to this repo.
 NOT_THERE_YET = re.compile(
-    r"\.\./beatrice-trainer.*|models(/.*)?|dist|wheels|\.venv|app"
+    r"models(/.*)?|dist|wheels|\.venv|app"
     r"|examples(/dareda_demo\.py)?|dareda_demo\.py|(my_voice|converted|in|out)\.wav"
     r"|dareda-.*|assets/pretrained(/.*)?|~/\.claude/CLAUDE\.md"
 )
@@ -124,7 +124,7 @@ def test_every_decision_is_in_both_lists() -> None:
 def test_every_cited_decision_exists() -> None:
     listed = set(re.findall(r"^\| (D\d+) \|", read("docs/DECISIONS.md"), re.MULTILINE))
     files = [ROOT / doc for doc in CURRENT_DOCS] + [ROOT / "pyproject.toml"]
-    for folder in ("src", "reference/beatrice_ref", "tools", "tests"):
+    for folder in ("src", "reference/torch_ref", "tools", "tests"):
         files += (ROOT / folder).rglob("*.py")
     cited = set()
     for file in files:

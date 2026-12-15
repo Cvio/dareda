@@ -6,10 +6,10 @@ from typing import Any
 import numpy as np
 import pytest
 import torch
-from beatrice_ref import vocoder
-from beatrice_ref.convert import convert, limited_history
-from beatrice_ref.files import read_clip
-from beatrice_ref.upstream import load_trainer
+from torch_ref import vocoder
+from torch_ref.convert import convert, limited_history
+from torch_ref.files import read_clip
+from torch_ref.upstream import load_trainer
 from dareda.noise import Stream, noise
 from matching import CLIPS_FOLDER
 

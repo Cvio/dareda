@@ -16,8 +16,8 @@ from typing import Any, NamedTuple
 import torch
 from dareda.noise import excitation, starting_phase
 
-from beatrice_ref.streaming_layers import FixedPointwiseConv, StackState, StreamingStack
-from beatrice_ref.vocoder import make_pulses
+from torch_ref.streaming_layers import FixedPointwiseConv, StackState, StreamingStack
+from torch_ref.vocoder import make_pulses
 
 OUTPUT_FRAME_SAMPLES = 240  # Output samples in one 10 ms frame, at 24 kHz.
 SAMPLE_RATE = 24000.0

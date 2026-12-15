@@ -11,10 +11,10 @@ import soundfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "reference"))
 
-from beatrice_ref.convert import convert
-from beatrice_ref.load_model import PRETRAINED_FOLDER, load_converter
-from beatrice_ref.files import OUTPUT_SAMPLE_RATE, read_clip, write_record
-from beatrice_ref.streaming_converter import stream_clip
+from torch_ref.convert import convert
+from torch_ref.load_model import PRETRAINED_FOLDER, load_converter
+from torch_ref.files import OUTPUT_SAMPLE_RATE, read_clip, write_record
+from torch_ref.streaming_converter import stream_clip
 
 
 def main() -> None:

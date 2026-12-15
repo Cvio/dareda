@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 import torch
-from beatrice_ref.files import read_clip
-from beatrice_ref.pitch import extract_pitch_features
-from beatrice_ref.upstream import load_trainer
+from torch_ref.files import read_clip
+from torch_ref.pitch import extract_pitch_features
+from torch_ref.upstream import load_trainer
 from matching import CLIPS, CLIPS_FOLDER
 
 

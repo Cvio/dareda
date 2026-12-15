@@ -32,7 +32,7 @@ Every arrow carries one set of numbers for each *frame*: 10 ms of sound. That is
 
 ## The parts
 
-All five come from the Beatrice 2 trainer. We did not train or change them. We run the trainer's own weights.
+The model design and its weights come from the Beatrice 2 trainer. Dareda runs them with its own streaming code.
 
 | Part | What it does |
 | --- | --- |
@@ -72,7 +72,7 @@ In the live demo you hear yourself about 160 ms late. The rest comes from the so
 
 | | Today | Planned |
 | --- | --- | --- |
-| **The model** | The PyTorch reference in `reference/beatrice_ref/`. It is slow, and it never ships. | The engine in `src/dareda/`, with NumPy and ONNX Runtime only (Phase 4). |
+| **The model** | The PyTorch reference in `reference/torch_ref/`. It is slow, and it never ships. | The engine in `src/dareda/`, with NumPy and ONNX Runtime only (Phase 4). |
 | **Which models** | The trainer's pretrained base model | Any model you train with the trainer (Phase 3) |
 | **How other apps use it** | Not yet | `dareda.Engine` for live sound, and `dareda.convert_file` for recorded sound (Phase 5) |
 | **Speed** | Not tuned for speed. The live demo uses 40 ms chunks, and drops input when it falls behind (D50). | Fast and steady enough for real time (Phase 6) |

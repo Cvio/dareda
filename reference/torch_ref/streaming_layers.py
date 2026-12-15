@@ -12,8 +12,8 @@ from typing import Any, NamedTuple
 
 import torch
 
-from beatrice_ref import pitch
-from beatrice_ref.upstream import load_trainer
+from torch_ref import pitch
+from torch_ref.upstream import load_trainer
 
 # How far back the phone extractor's attention looks: 8 seconds (decision D30).
 HISTORY_FRAMES = 800

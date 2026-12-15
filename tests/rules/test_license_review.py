@@ -8,7 +8,7 @@ import re
 from importlib.metadata import requires
 from pathlib import Path
 
-from beatrice_ref.model_files import (
+from torch_ref.model_files import (
     BASE_CHECKPOINT_FILE,
     PHONE_EXTRACTOR_FILE,
     PITCH_ESTIMATOR_FILE,

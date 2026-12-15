@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import torch
 
-from beatrice_ref.upstream import load_trainer
+from torch_ref.upstream import load_trainer
 
 
 def unpack_attention_input(packed: torch.Tensor) -> torch.Tensor:

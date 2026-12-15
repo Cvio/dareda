@@ -30,8 +30,8 @@ Nobody has checked any of it yet, and this file draws no conclusions.
 | Item | Where it is | What its source says (unverified) | License text in the repo? |
 | --- | --- | --- | --- |
 | Trainer code | `reference/upstream/` | Its [README](https://huggingface.co/fierce-cats/beatrice-trainer) starts with `license: mit`. Its `pyproject.toml` says `license = "MIT"`. | Yes: `reference/upstream/LICENSE` |
-| Our code adapted from the trainer | `reference/beatrice_ref/vocoder.py` and `pitch.py` | Same source as the trainer code | Yes: `reference/beatrice_ref/LICENSE-beatrice-trainer` |
-| Our other reference code, which follows the trainer's steps | `reference/beatrice_ref/` | Written by us. Comments name the trainer lines it follows. | Same file as above |
+| Our code adapted from the trainer | `reference/torch_ref/vocoder.py` and `pitch.py` | Same source as the trainer code | Yes: `reference/torch_ref/LICENSE-beatrice-trainer` |
+| Our other reference code, which follows the trainer's steps | `reference/torch_ref/` | Written by us. Comments name the trainer lines it follows. | Same file as above |
 | SplitMix64 noise recipe | `src/dareda/noise.py` | Written by us from a [published recipe](https://rosettacode.org/wiki/Pseudo-random_numbers/Splitmix64) | No |
 | Dareda itself | The whole repo | None chosen | No |
 

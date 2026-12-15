@@ -10,10 +10,10 @@ from unittest import mock
 import numpy as np
 import pytest
 import torch
-from beatrice_ref.files import read_clip
-from beatrice_ref.from_folder import phone_extractor_from_arrays
-from beatrice_ref.model_files import PHONE_EXTRACTOR_FILE, PRETRAINED_FOLDER
-from beatrice_ref.upstream import load_trainer
+from torch_ref.files import read_clip
+from torch_ref.from_folder import phone_extractor_from_arrays
+from torch_ref.model_files import PHONE_EXTRACTOR_FILE, PRETRAINED_FOLDER
+from torch_ref.upstream import load_trainer
 from dareda.model_folder import read_phone_extractor
 from matching import CLIPS, CLIPS_FOLDER
 

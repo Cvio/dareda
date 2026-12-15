@@ -8,10 +8,10 @@ import numpy as np
 import torch
 from dareda.noise import excitation, starting_phase
 
-from beatrice_ref import vocoder
-from beatrice_ref.pitch import nearest_in_table
-from beatrice_ref.streaming_layers import FRAME_SAMPLES, SILENT_START_FRAMES
-from beatrice_ref.upstream import load_trainer
+from torch_ref import vocoder
+from torch_ref.pitch import nearest_in_table
+from torch_ref.streaming_layers import FRAME_SAMPLES, SILENT_START_FRAMES
+from torch_ref.upstream import load_trainer
 
 OUTPUT_FRAME_SAMPLES = 240  # Output samples in one 10 ms frame, at 24 kHz.
 

@@ -63,7 +63,7 @@ This log records each project choice, the reason, and the measurements behind it
 ## D8: Loading the trainer
 
 - **Date:** 2026-12-12
-- **Decision:** load it through `load_trainer()` in `reference/beatrice_ref/upstream.py`.
+- **Decision:** load it through `load_trainer()` in `reference/torch_ref/upstream.py`.
 - **Why:** tests and tools share one clear way in, and the trainer file stays untouched.
 
 ## D9: License review
@@ -319,7 +319,7 @@ Drop-outs on the sung scale with speaker 0: the total time a note is more than 6
 ## D34: Deliberate change, one check left out of the pitch features
 
 - **Date:** 2026-12-13
-- **Decision:** `reference/beatrice_ref/pitch.py` is our own copy of the trainer's `extract_pitch_features`. It leaves out one check (an `assert`).
+- **Decision:** `reference/torch_ref/pitch.py` is our own copy of the trainer's `extract_pitch_features`. It leaves out one check (an `assert`).
 - **What the check did:** it stopped the program when rounding made a value lower than -0.001. The next line already sets all negative values to 0.
 - **Why it's out:** it crashes on very loud audio. A 100 Hz tone at 4 times full scale passes, and at 8 times it crashes. Live audio must not stop.
 - **Same results otherwise:** tests show the copy equals the trainer to the last bit, on all clips and at every loudness the trainer survives.
@@ -466,7 +466,7 @@ Two of its three voice heights were made by a tool.
 ## D43: Deliberate change, a fixed table of pitches
 
 - **Date:** 2026-12-13
-- **Decision:** streaming takes each pitch in Hz from a fixed table of the model's 447 pitches (`PITCH_TABLE` in `reference/beatrice_ref/pitch.py`).
+- **Decision:** streaming takes each pitch in Hz from a fixed table of the model's 447 pitches (`PITCH_TABLE` in `reference/torch_ref/pitch.py`).
 - **What the trainer does:** it works out the Hz again for every frame. The last digit then depends on how many frames are computed together.
 - **Why that matters:** the vocoder adds the pitch up over time, so a tiny difference is never forgotten. On the 9-second clip it used 47% of the float32 limit. A longer stream could fail.
 - **Offline:** `convert()` uses the table only with `silent_start=True`. Its default stays the trainer's, so the golden files did not change.
@@ -558,7 +558,7 @@ Two of its three voice heights were made by a tool.
 - **Decision:** when it falls behind, it drops the oldest audio that waits to be converted. It never drops converted audio. So the converter hears a sound with a short skip, and its memory stays in one line.
 - **When it drops:** once it is a whole chunk later than planned. Sound cards deliver in bursts, so less than that is normal.
 - **The planned delay** is one chunk, plus the time to convert it, plus 20 ms of safety. The demo measures its own speed at the start, and prints the expected total.
-- **The loop is tested without a sound card.** It lives in `reference/beatrice_ref/live.py`, and the tests give it a fake one with a fake clock.
+- **The loop is tested without a sound card.** It lives in `reference/torch_ref/live.py`, and the tests give it a fake one with a fake clock.
 - **`sounddevice` is a dev-only package.** A test checks that `dareda` never needs it.
 
 ## D51: A desktop app, apart from the engine
@@ -669,6 +669,15 @@ Two of its three voice heights were made by a tool.
 - **Decision:** training runs on CPU in tests. The tiny-train test is `exhaustive`, and its run time is reported.
 - **It checks by numbers:** the trained folder loads, converts a clip, and gives the right length, with no NaN or Inf, and not silence.
 - **Listening is separate.** When it is time, tell the developer plainly to listen, and which files.
+
+## D63: Dareda is its own engine
+
+- **Date:** 2026-12-14
+- **Decision:** Dareda is its own real-time engine, not a copy of Beatrice 2. Our code is named by what it does.
+    - `reference/beatrice_ref/` became `reference/torch_ref/`, our PyTorch reference.
+    - The name of the loaded trainer module became `trainer_upstream`.
+- **Kept as they are:** everything in `reference/upstream/`, the license files and their names, and the trainer's own names. Those are the `beatrice_trainer` package, the files and folders it writes, TOML keys, and URLs. Our loader must read them exactly.
+- **Docs mention Beatrice 2 only** as the trainer that makes the voice models, the source of the upstream copy, and credit to its authors.
 
 ## Notes for a possible future singing project
 
