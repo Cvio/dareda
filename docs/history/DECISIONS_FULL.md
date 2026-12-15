@@ -213,6 +213,7 @@ This log records each project choice, the reason, and the measurements behind it
     - `07_silence_then_voice_original`, `08_silence_then_voice_converted`
 - **Also there:** `09_sung_scale_codebook_off`, and `10` to `12`, speech and then the scale at three history limits. `13` and `14` are speech, an 8-second pause, and speech, with 8 s and unlimited history (D38).
 - **Later files:** `15` to `20` are Ash's own voice, at two recording levels, for speakers 0 and 100 (D46). `live_<date and time>` files come from the live demo.
+- **Archive, 2026-12-14:** `01` to `14` moved to `models/listening/archive/`. `15` to `20`, `Recording.m4a`, and the live runs stay in `models/listening/`.
 
 ## D24: Moved, clicks and buzz with the codebook off
 

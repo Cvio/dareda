@@ -57,7 +57,7 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D20 | `convert()` needs at least 50 ms of audio. |
 | D21 | Converted speech sounded good for speakers 0 and 100. |
 | D22 | Open: pitch on speech. |
-| D23 | Listening files live in `models/listening/`, numbered in review order. |
+| D23 | Listening files live in `models/listening/`, numbered in review order. Old ones are in `archive/`. |
 | D24 | Moved to the singing notes: clicks with the codebook off. |
 | D25 | Moved to the singing notes: a codebook strength setting. |
 | D26 | Streaming must match offline within 1e-9 in float64. In float32: 1e-4 of the peak, and 60 dB SNR. |
