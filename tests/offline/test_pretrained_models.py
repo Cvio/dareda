@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.converter import PRETRAINED_FOLDER as PRETRAINED
+from beatrice_ref.load_model import PRETRAINED_FOLDER as PRETRAINED
 
 pytestmark = pytest.mark.skipif(
     not PRETRAINED.is_dir(),

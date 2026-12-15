@@ -14,9 +14,13 @@ import numpy as np
 import torch
 
 from beatrice_ref.convert import repeatable_math
-from beatrice_ref.join import JoinState, StreamingJoin
-from beatrice_ref.streaming import FRAME_SAMPLES, HISTORY_FRAMES
-from beatrice_ref.streaming_vocoder import HOP, StreamingVocoder, VocoderState
+from beatrice_ref.streaming_join import JoinState, StreamingJoin
+from beatrice_ref.streaming_layers import FRAME_SAMPLES, HISTORY_FRAMES
+from beatrice_ref.streaming_vocoder import (
+    OUTPUT_FRAME_SAMPLES,
+    StreamingVocoder,
+    VocoderState,
+)
 
 
 class ConverterState(NamedTuple):
@@ -54,9 +58,12 @@ class StreamingConverter:
         self.vocoder = StreamingVocoder(converter, speaker, seed)
         # The features come a little after the end of their frame. That wait is
         # counted in input samples, and 160 of those last as long as 240 outputs.
-        features_late = self.join.lookahead_samples * HOP // FRAME_SAMPLES
+        features_late = (
+            self.join.lookahead_samples * OUTPUT_FRAME_SAMPLES // FRAME_SAMPLES
+        )
         self.delay_samples = features_late + self.vocoder.delay_samples
-        self.flush_samples = math.ceil(self.delay_samples / HOP) * FRAME_SAMPLES
+        flush_frames = math.ceil(self.delay_samples / OUTPUT_FRAME_SAMPLES)
+        self.flush_samples = flush_frames * FRAME_SAMPLES
 
     def start(self, batch_size: int = 1) -> ConverterState:
         """Begin a new stream, as if 60 ms of silence came first.
@@ -119,4 +126,4 @@ def stream_clip(
             output, state = layer.step(chunk, state)
             outputs.append(output)
     converted = torch.cat(outputs, dim=1)[0, layer.delay_samples :]
-    return converted[: len(audio) * HOP // FRAME_SAMPLES].numpy()
+    return converted[: len(audio) * OUTPUT_FRAME_SAMPLES // FRAME_SAMPLES].numpy()

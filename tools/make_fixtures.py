@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "reference"))
 
 from beatrice_ref.convert import convert
-from beatrice_ref.converter import PRETRAINED_FOLDER, load_converter
+from beatrice_ref.load_model import PRETRAINED_FOLDER, load_converter
 from beatrice_ref.files import INPUT_SAMPLE_RATE, read_clip, write_record
 
 FIXTURES = ROOT / "tests" / "fixtures"

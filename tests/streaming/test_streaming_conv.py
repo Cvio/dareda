@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.streaming import StreamingChain, StreamingConv
+from beatrice_ref.streaming_layers import StreamingChain, StreamingConv
 from beatrice_ref.upstream import load_trainer
 from matching import CHUNK_SIZES, assert_matches, cut
 

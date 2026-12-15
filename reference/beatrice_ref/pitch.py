@@ -14,7 +14,7 @@ There are three differences:
 
 import torch
 
-HOP = 160  # One 10 ms frame, at 16 kHz.
+FRAME_SAMPLES = 160  # Input samples in one 10 ms frame, at 16 kHz.
 WINDOW = 560  # Each frame is measured over 35 ms: 200 samples + 160 + 200.
 LONGEST_PERIOD = 256  # The longest repeat it looks for: 16 ms, or 62.5 Hz.
 COMPARED = WINDOW - LONGEST_PERIOD  # Samples compared to find a repeat: 19 ms.
@@ -57,7 +57,7 @@ def extract_pitch_features(
         [batch, 64, 1], the spectrum to pass in as `spectrum_before` next time.
     """
     # [batch, 560, frames]
-    windows = samples.unfold(-1, WINDOW, HOP).transpose(-2, -1)
+    windows = samples.unfold(-1, WINDOW, FRAME_SAMPLES).transpose(-2, -1)
 
     # Complex [batch, 64, frames]
     spectrum = torch.fft.rfft(windows, n=WINDOW, dim=-2)[..., :BINS, :]

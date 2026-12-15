@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 import torch
 from beatrice_ref.convert import limited_history
-from beatrice_ref.streaming import StreamingAttention, StreamingStack
+from beatrice_ref.streaming_layers import StreamingAttention, StreamingStack
 from beatrice_ref.upstream import load_trainer
 from matching import CHUNK_SIZES, assert_matches, cut
 

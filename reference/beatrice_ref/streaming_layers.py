@@ -487,7 +487,9 @@ class StreamingPitchFeatures:
     def initial_state(self, batch_size: int) -> PitchFeatureState:
         """Return the state for a new stream."""
         return PitchFeatureState(
-            samples=torch.zeros(batch_size, pitch.WINDOW - pitch.HOP, dtype=self.dtype),
+            samples=torch.zeros(
+                batch_size, pitch.WINDOW - pitch.FRAME_SAMPLES, dtype=self.dtype
+            ),
             spectrum=torch.zeros(
                 batch_size, pitch.BINS, 1, dtype=self.dtype.to_complex()
             ),

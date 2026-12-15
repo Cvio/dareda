@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 import torch
 from beatrice_ref.convert import limited_history
-from beatrice_ref.join import JoinedFeatures, StreamingJoin
-from beatrice_ref.streaming import GRID_SHIFT, SILENT_START_FRAMES
+from beatrice_ref.streaming_join import JoinedFeatures, StreamingJoin
+from beatrice_ref.streaming_layers import GRID_SHIFT, SILENT_START_FRAMES
 from matching import CHUNK_SIZES, CLIPS, assert_matches, cut, load_clips
 
 FRAME = 160  # Samples in one 10 ms frame.

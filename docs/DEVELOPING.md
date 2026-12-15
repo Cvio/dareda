@@ -38,8 +38,8 @@ Both hold a version of the same model:
 Sound goes through the reference in this order:
 
 1. `live.py` or a tool hands over 16 kHz samples.
-2. `streaming.py` turns them into phone features and pitch.
-3. `join.py` adds those together with the target voice.
+2. `streaming_layers.py` turns them into phone features and pitch.
+3. `streaming_join.py` adds those together with the target voice.
 4. `streaming_vocoder.py` turns the result into 24 kHz sound.
 5. `streaming_converter.py` is the one class that runs steps 2 to 4.
 
@@ -47,13 +47,13 @@ Sound goes through the reference in this order:
 | --- | --- |
 | `streaming_converter.py` | `StreamingConverter`, the whole chain in small pieces. Start reading here. |
 | `convert.py` | `convert()`, the whole chain on one complete clip. This is the trusted answer. |
-| `streaming.py` | The streaming layers, the phone extractor, and the pitch estimator |
-| `join.py` | Joins phone features, pitch, and voice for the vocoder |
+| `streaming_layers.py` | The streaming layers, the phone extractor, and the pitch estimator |
+| `streaming_join.py` | Joins phone features, pitch, and voice for the vocoder |
 | `streaming_vocoder.py` | The streaming vocoder: pulses, noise, and the final filter |
 | `vocoder.py` | Our copies of the trainer's two random functions, with the noise passed in |
 | `pitch.py` | Our copy of the trainer's pitch features, and the table of pitches |
 | `live.py` | The live demo's loop, without a sound card |
-| `converter.py` | Loads the model files |
+| `load_model.py` | Loads the model files |
 | `upstream.py` | Loads the trainer's code |
 | `files.py` | Reads clips, and writes records |
 

@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 import torch
-from beatrice_ref.streaming import (
+from beatrice_ref.streaming_layers import (
     GRID_SHIFT,
     StreamingPitchEstimator,
     StreamingPitchFeatures,

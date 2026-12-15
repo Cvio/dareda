@@ -26,10 +26,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "reference"))
 
 from beatrice_ref.convert import convert
-from beatrice_ref.converter import PRETRAINED_FOLDER, load_converter
+from beatrice_ref.load_model import PRETRAINED_FOLDER, load_converter
 from beatrice_ref.files import INPUT_SAMPLE_RATE, OUTPUT_SAMPLE_RATE
 from beatrice_ref.live import LiveLoop, Readout
-from beatrice_ref.streaming import HISTORY_FRAMES
+from beatrice_ref.streaming_layers import HISTORY_FRAMES
 from beatrice_ref.streaming_converter import StreamingConverter
 
 LISTENING_FOLDER = ROOT / "models" / "listening"
