@@ -319,6 +319,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | Read `phone_extractor.bin` back exactly, in `src/dareda/model_folder.py` | Done |
+| 1b | Check what each phone extractor array means, by its output | Done |
 
 ## Phase 3, step 1 notes
 
@@ -328,3 +329,11 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **How the test knows the truth:** the trainer's own `dump_params` is wrapped, so every array it writes is recorded. Our reader must return the same arrays, bit for bit, in the same order.
 - **Found by breaking the code on purpose:** names could be swapped between arrays of the same shape, and no test noticed. A second test now checks each name against the trainer's own parameter.
 - **The loader runs in 0.3 s** for the phone extractor, and needs no PyTorch.
+
+## Phase 3, step 1b notes
+
+- **Why:** step 1 proved we read the bytes, not what they mean. If a trainer wrote the attention heads in another order, all of its tests would still pass.
+- **Built:** `reference/beatrice_ref/from_folder.py` builds the trainer's phone extractor from the arrays our loader read. It undoes how the trainer packs the attention inputs.
+- **Found:** against the plain float16 golden, one clip was 1.3 times over the D26 float32 limit. The cause is the trainer's second rounding of query and key. No loader could match the plain golden exactly.
+- **Decided:** the golden includes that second rounding, made by the trainer's own dump code (D59). Then the match is exact, bit for bit.
+- **Found by breaking the code on purpose:** two heads swapped in one block, all heads reversed, no transpose, the wrong scale, and scaled values. The exact check caught all five. A head swap moves the output by about 10% of its peak.

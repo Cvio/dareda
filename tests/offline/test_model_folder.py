@@ -1,5 +1,8 @@
 """Tests that dareda reads the model files the trainer writes (Phase 3, D59, D60)."""
 
+import copy
+import io
+import math
 from pathlib import Path
 from typing import Any, NamedTuple
 from unittest import mock
@@ -7,9 +10,12 @@ from unittest import mock
 import numpy as np
 import pytest
 import torch
+from beatrice_ref.files import read_clip
+from beatrice_ref.from_folder import phone_extractor_from_arrays
 from beatrice_ref.model_files import PHONE_EXTRACTOR_FILE, PRETRAINED_FOLDER
 from beatrice_ref.upstream import load_trainer
 from dareda.model_folder import read_phone_extractor
+from matching import CLIPS, CLIPS_FOLDER
 
 pytestmark = pytest.mark.skipif(
     not PRETRAINED_FOLDER.is_dir(),
@@ -85,6 +91,73 @@ def test_every_array_has_its_trainer_name(exported: Export) -> None:
     for name, ours in weights.items():
         if name not in rearranged:
             assert same_bits(ours, state[name].numpy()), name
+
+
+def trainer_rounded_attention_input(mha: Any) -> tuple[torch.Tensor, torch.Tensor]:
+    """Return the attention input weight and bias as the trainer's dump rounds them.
+
+    The trainer's own `dump_layer` does the work: it scales the query and key, and
+    rounds them to float16 again. We record the arrays it writes, and take the
+    tensors they are views of. Those still have PyTorch's layout, so none of our
+    own unpacking is used here.
+    """
+    trainer: Any = load_trainer()
+    written: list[torch.Tensor] = []
+
+    def record(params: torch.Tensor | None, f: Any) -> None:
+        if params is not None:
+            written.append(params)
+
+    with mock.patch.object(trainer, "dump_params", record):
+        trainer.dump_layer(mha, io.BytesIO())
+    weight, bias = written[0]._base, written[1]._base
+    assert weight is not None and weight.shape == mha.in_proj_weight.shape
+    assert bias is not None and bias.shape == mha.in_proj_bias.shape
+    return weight, bias
+
+
+def golden_phone_extractor(exported: Export) -> Any:
+    """The trainer's phone extractor, exactly as its export rounds it (D59).
+
+    Merged and rounded to float16, with the query and key rounded a second time by
+    the trainer's dump. Built from the trainer's model, never from the file. It runs
+    in float32.
+    """
+    model = copy.deepcopy(exported.model)
+    rounded = [trainer_rounded_attention_input(b.mha) for b in model.backbone.convnext]
+    model.float()
+    for block, (weight, bias) in zip(model.backbone.convnext, rounded, strict=True):
+        mha = block.mha
+        # PyTorch's attention scales by 1 / sqrt(head_channels) itself, so the
+        # trainer's scale is taken back out.
+        root = math.sqrt(math.sqrt(mha.embed_dim // mha.num_heads))
+        query_and_key = 2 * mha.embed_dim
+        pairs = ((mha.in_proj_weight, weight), (mha.in_proj_bias, bias))
+        for parameter, value in pairs:
+            parameter.data = value.float()
+            parameter.data[:query_and_key] *= root
+    return model.eval()
+
+
+def phones(model: Any, clip: str) -> torch.Tensor:
+    audio = torch.from_numpy(read_clip(CLIPS_FOLDER / f"{clip}.wav"))
+    audio = audio[: len(audio) // 160 * 160]
+    with torch.no_grad():
+        return model(audio[None, None], return_stats=False)
+
+
+def test_loaded_phone_extractor_gives_the_trainers_output_exactly(
+    exported: Export,
+) -> None:
+    # This checks what each array means, not only where it is in the file.
+    # It is exact, not within D26's float32 limit: both run the same float32 math on
+    # the same float16 weights (D59).
+    ours = phone_extractor_from_arrays(read_phone_extractor(exported.path))
+    golden = golden_phone_extractor(exported)
+    for clip in CLIPS:
+        expected = phones(golden, clip)
+        assert expected.abs().max() > 0, "comparing silence proves nothing"
+        assert torch.equal(phones(ours, clip), expected), clip
 
 
 @pytest.mark.parametrize("change", ["two bytes more", "two bytes fewer"])

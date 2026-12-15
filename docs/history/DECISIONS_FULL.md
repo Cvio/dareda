@@ -644,6 +644,11 @@ Two of its three voice heights were made by a tool.
 - **Fact:** the trainer rounds every exported model to float16, after merging (export code, around line 4,430). Speaker codebooks are float16 already.
 - **Decision:** the PyTorch model, merged and rounded to float16 the same way, is the golden reference for loaded models. Phase 4 is checked against it.
 - **Float16 against the original float32 model is a measurement, not a pass or fail test.** It runs on the five fixture clips, and reports the worst-case error and SNR of each. A limit is decided from those numbers, if one is needed at all.
+- **Changed the same day: choice A.** The trainer rounds twice. Its dump scales the query and key of self-attention by 1/sqrt(sqrt(head_channels)), and rounds them to float16 again. That double rounding is what the file holds, and what the engine will run. So the golden includes it.
+    - **Built from the trainer's model, never from the file.**
+    - **The second rounding comes from the trainer's own dump code,** not from our copy of its rule. A mistake in a copy could make the golden agree with our mistake.
+    - **The match is exact,** bit for bit in float32, on all five fixture clips. Phase 4 is held to this exact golden too.
+- **Measured, the gap from the plain golden** (merged and rounded once): 4.2e-5 to 1.3e-4 of the peak, SNR 86 to 90 dB, on the five fixture clips. It is the same in float64, so it comes from the weights, not from the arithmetic.
 
 ## D60: Where the loader lives
 
