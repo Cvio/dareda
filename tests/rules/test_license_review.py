@@ -17,7 +17,7 @@ from beatrice_ref.converter import (
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
-REVIEW_FILE = Path(__file__).resolve().parent.parent / "docs" / "LICENSE_REVIEW.md"
+REVIEW_FILE = Path(__file__).resolve().parents[2] / "docs" / "LICENSE_REVIEW.md"
 
 
 def listed_items() -> set[str]:

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-UPSTREAM = Path(__file__).resolve().parent.parent / "reference" / "upstream"
+UPSTREAM = Path(__file__).resolve().parents[2] / "reference" / "upstream"
 
 # Git blob IDs that Hugging Face lists for the pinned commit
 # f34836de014b86956096878aecb8d3b17feaaa0b. We did not compute these ourselves.

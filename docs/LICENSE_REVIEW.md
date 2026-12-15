@@ -22,7 +22,7 @@ Nobody has checked any of it yet, and this file draws no conclusions.
 
 - **What its source says:** copied or linked from the source, and **unverified**. It is not our opinion.
 - **License text in the repo:** whether a file with the full text is in this repo.
-- **New package or model file?** Add a row. `tests/test_license_review.py` fails if one is missing.
+- **New package or model file?** Add a row. `tests/rules/test_license_review.py` fails if one is missing.
 - **Never write a conclusion here.** Ash checks each item from its original source.
 
 ## The trainer and our code

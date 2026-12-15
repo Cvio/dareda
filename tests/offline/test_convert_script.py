@@ -17,7 +17,7 @@ import torch
 from beatrice_ref.convert import convert
 from beatrice_ref.streaming_converter import stream_clip
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 SPEECH = ROOT / "tests" / "fixtures" / "clips" / "speech.wav"
 
 

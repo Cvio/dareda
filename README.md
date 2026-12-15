@@ -131,7 +131,7 @@ Git ignores the `models` folder, so you can't commit these files by accident.
 A *hash* is a short code made from a file. If one byte is wrong, the code is different. This checks the trainer copy and the three model files against their published hashes.
 
 ```bash
-uv run pytest tests/test_upstream_copy.py tests/test_pretrained_models.py -m "not slow"
+uv run pytest tests/rules/test_upstream_copy.py tests/offline/test_pretrained_models.py -m "not slow"
 ```
 
 **It worked if** the last line says `passed`, and does not say `skipped`. If it says `skipped`, the model files are not in `models/pretrained/`. Go back to step 5.

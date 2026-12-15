@@ -13,7 +13,7 @@ import pytest
 import soundfile
 from beatrice_ref.live import Readout
 
-SCRIPT = Path(__file__).resolve().parent.parent / "tools" / "live_demo.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "live_demo.py"
 
 DEVICES = [
     {"name": "Headset Microphone", "max_input_channels": 2, "max_output_channels": 0},
@@ -107,7 +107,7 @@ def test_every_run_saves_its_summary(demo: ModuleType, tmp_path: Path) -> None:
 
 
 def test_summaries_go_to_a_folder_that_git_ignores(demo: ModuleType) -> None:
-    root = SCRIPT.parent.parent
+    root = SCRIPT.parents[1]
     assert demo.LISTENING_FOLDER == root / "models" / "listening"
     path = str(demo.LISTENING_FOLDER / "live_x.txt")
     command = ["git", "check-ignore", "--quiet", path]

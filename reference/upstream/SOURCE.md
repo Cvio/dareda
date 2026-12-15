@@ -19,7 +19,7 @@ These files are an untouched copy of the Beatrice 2 trainer. Never edit them.
 
 ## Hashes
 
-`tests/test_upstream_copy.py` reads this table.
+`tests/rules/test_upstream_copy.py` reads this table.
 
 | File | SHA-256 |
 | --- | --- |

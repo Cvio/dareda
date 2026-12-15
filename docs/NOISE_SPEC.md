@@ -81,4 +81,4 @@ Example: frames 50 to 52 use positions 12000 to 12959. That is 4 hops for 3 fram
 
 - The only copy is `src/dareda/noise.py`. The reference imports it.
 - `excitation()` gives the raw noise for a run of frames. `starting_phase()` gives the starting phase.
-- The tests are in `tests/test_noise.py`.
+- The tests are in `tests/offline/test_noise.py`.

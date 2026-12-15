@@ -61,7 +61,7 @@ Sound goes through the reference in this order:
 | --- | --- |
 | `src/dareda/` | The shipped package. `noise.py` gives the same noise for the same position, every time. |
 | `tools/` | Scripts that you run |
-| `tests/` | The tests. `matching.py` holds the "streaming matches offline" check. |
+| `tests/` | The tests, in four folders: `rules/` (docs, licenses, hashes, Git, no PyTorch), `offline/` (whole clips), `streaming/` (small pieces), and `live/` (the live demo). `matching.py` holds the "streaming matches offline" check. |
 | `tests/fixtures/` | Five test clips, and their saved conversions |
 | `models/` | Your local model files and recordings. Git ignores it. |
 

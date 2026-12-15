@@ -12,7 +12,7 @@ import pytest
 import soundfile
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
 CLIPS = [
     "speech",

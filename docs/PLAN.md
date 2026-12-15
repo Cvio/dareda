@@ -203,7 +203,7 @@ It is called 5b so that every older note about Phases 6 and 7 stays right.
 
 - **Headless test.** Importing and running `dareda` loads no window toolkit and no sound card package. Proves the host app gets only the engine.
 - **Logic without a window.** Choosing a voice or moving a slider is tested with a fake engine. Proves the controls do the right thing.
-- **Sound without a sound card.** The audio loop runs against a fake sound card, as in `tests/test_live_loop.py`.
+- **Sound without a sound card.** The audio loop runs against a fake sound card, as in `tests/live/test_live_loop.py`.
 - **Offline start.** The app starts from the copied folder with the network off.
 - **By hand.** You use it for ten minutes: switch voices while talking, and unplug the headset.
 
