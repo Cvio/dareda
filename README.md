@@ -33,7 +33,7 @@ Updated at the end of every phase. Last update: 2026-12-14.
 | --- | --- | --- |
 | 0 | Set up the project | Done |
 | 1 | Convert one whole file, as a trusted answer to compare with | Done |
-| 2 | Convert in small pieces, live | Built. In review. |
+| 2 | Convert in small pieces, live | Done |
 | 3 | Read the model files that the trainer writes | Not started |
 | 4 | Build the real engine, without PyTorch | Not started |
 | 5 | One simple Python class for other apps | Not started |

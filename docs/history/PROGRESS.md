@@ -4,7 +4,7 @@
 
 ## BLUF
 
-Phases 0 and 1 are done. Phase 2, steps 1 to 9 are done: the whole model streams, and a live demo runs it in real time. The phase review is under way.
+Phases 0, 1, and 2 are done: the whole model streams, and a live demo runs it in real time. Phase 3 is next.
 
 ## Outline
 
@@ -141,7 +141,7 @@ This list may change as we learn more.
 | 6 | Feature alignment | Done, understanding checked |
 | 7 | Vocoder | Done, understanding checked |
 | 8 | The whole chain | Done, understanding checked |
-| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Done, understanding checked. The review is under way. |
+| 9 | Live listening demo, `tools/live_demo.py` (D42), and phase review | Done. Phase 2 closed on 2026-12-14, after the repo cleanup (D53 to D58). |
 
 ## Goal correction
 
