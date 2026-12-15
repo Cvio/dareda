@@ -321,6 +321,7 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 | 1 | Read `phone_extractor.bin` back exactly, in `src/dareda/model_folder.py` | Done |
 | 1b | Check what each phone extractor array means, by its output | Done |
 | 2 | Read `pitch_estimator.bin`, and check it by its output | Done |
+| 3 | Read `waveform_generator.bin`, and check it by its output | Done |
 
 ## Phase 3, step 1 notes
 
@@ -346,3 +347,12 @@ The trainer picks the best group of 4 neighboring pitches, then the best pitch i
 - **Exact (D65):** the raw pitch logits match the plain float16 golden bit for bit, on all five clips. The pitch estimator has no attention, so the trainer rounds nothing twice.
 - **Found by breaking the code on purpose (8 of 8 caught):** 8 blocks, kernel 31, embed kernel 1, the two input kinds in swapped order, embed names swapped, the pre-scale or post-scale applied twice, and attention added.
 - **Rule added (D66):** pytest results are never piped. Use `tools/run_tests.py` before a commit.
+
+## Phase 3, step 3 notes
+
+- **Shared layout first (D64):** `convnext_stack_layout()` gained `attention` ("self", "cross", or none) and `norms`. Steps 1 and 2's tests passed unchanged.
+- **Built:** `waveform_generator_layout()` and `read_waveform_generator()`. The reference's `load_waveform_generator()` puts the arrays into the trainer's converter. It first sets every waveform generator weight to NaN, so a missed array shows.
+- **Found (D67):** a merged weight-standardized layer standardizes its weight again in the trainer's `forward()`. That gives NaN. The file means plain layers, so the golden runs them plain.
+- **Exact:** with the golden's speaker parts on both sides, and the same phones, pitch, and noise, all five clips match bit for bit. The cross-attention query is rounded twice, made by the trainer's own `CrossAttention.dump` (D59).
+- **Found by breaking the code on purpose (9 of 9 caught):** cross-attention heads swapped, query left scaled, standardizing again, a scale or norm left in, norms in the wrong stacks, 3 prenet blocks, and two same-shaped arrays in swapped order. Six were caught only by the output check.
+- **Plan:** an end-to-end check of every part, before the phase review, is now in `docs/PLAN.md`.

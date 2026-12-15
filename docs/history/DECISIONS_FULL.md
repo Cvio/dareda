@@ -698,6 +698,19 @@ Two of its three voice heights were made by a tool.
 - **Why:** a full run piped into `tail` gave `tail`'s exit code, and its output file held no pass count. A commit went ahead without a shown result.
 - **Decision:** never pipe pytest into another command when its result matters. Save its output to a file, and check pytest's own exit code before committing. `tools/run_tests.py` does both, so it is used before a commit. The rule is in CLAUDE.md's testing rules.
 
+## D67: Merged weight-standardized layers run as plain layers
+
+- **Date:** 2026-12-15
+- **Found:** the vocoder has 18 weight-standardized layers. The trainer's `merge_weights()` writes each standardized weight in place, with its gain and any output scale folded in. But the layer's `forward()` still standardizes its weight again. That undoes the gain and the folded scales, such as the aperiodicity scale of 0.005.
+- **Measured** on the five fixture clips, in float32, against the unmerged model:
+
+| Merged model run | Largest error | SNR |
+| --- | --- | --- |
+| With the trainer's `forward()` as it is | NaN on four clips, 4e30 of the peak on one | Not a number |
+| With these layers run plain | 2e-6 to 1e-5 of the peak | 115 to 122 dB |
+
+- **Decision:** the file means plain layers. The golden (D59) runs them plain, and so will the engine. The reference builder does it in `run_weight_standardized_layers_plain()`. The golden does it on its own, in the test.
+
 ## Notes for a possible future singing project
 
 **Low priority until Phase 7 is done,** then higher, because of the music videos (D54). Singing is not a goal of Dareda (D37). These notes keep what we learned. New decisions go above this section.

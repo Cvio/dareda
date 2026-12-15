@@ -101,6 +101,7 @@ The reasons and measurements are in [history/DECISIONS_FULL.md](history/DECISION
 | D64 | Model file layouts share one ConvNeXt stack function. Each file's differences are clear parameters, not hidden special cases. |
 | D65 | Output checks compare raw outputs, such as the pitch logits, and exactly where the math allows. |
 | D66 | Never pipe pytest into another command when its result matters. Use `tools/run_tests.py` before a commit. |
+| D67 | Merged weight-standardized layers run their weights as they are, in the golden and in the engine. The trainer's `forward()` would standardize them again. |
 
 ## Adding one
 

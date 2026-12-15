@@ -75,6 +75,8 @@ We teach our code to load the exact model files the trainer writes. Then any mod
 - **Round-trip test.** Save a model with `dump()`, load it back, and every number matches exactly. Proves the loader reads every number in the right order.
 - **Voice-info test.** The names, descriptions, and pictures come back as written. A missing or empty one is fine, and a picture path may not leave the model folder. Proves the menu can't crash on a half-filled file.
 - **Real-folder test.** Load a real trainer output folder, convert audio, and match the same model loaded the PyTorch way.
+- **Output check for each part, as soon as its file loads.** Run the part with the weights our loader read, and match the trainer's exported model exactly (D59).
+- **End-to-end check, before the phase review.** Load every file from an exported folder, and convert all five fixture clips through every part. Match the golden exactly. Proves the parts fit together.
 
 ### What you should understand by the end
 

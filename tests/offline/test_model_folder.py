@@ -10,18 +10,25 @@ from unittest import mock
 import numpy as np
 import pytest
 import torch
+from torch_ref.convert import convert
 from torch_ref.files import read_clip
 from torch_ref.from_folder import (
+    load_waveform_generator,
     phone_extractor_from_arrays,
     pitch_estimator_from_arrays,
 )
+from torch_ref.load_model import load_converter
 from torch_ref.model_files import (
     PHONE_EXTRACTOR_FILE,
     PITCH_ESTIMATOR_FILE,
     PRETRAINED_FOLDER,
 )
 from torch_ref.upstream import load_trainer
-from dareda.model_folder import read_phone_extractor, read_pitch_estimator
+from dareda.model_folder import (
+    read_phone_extractor,
+    read_pitch_estimator,
+    read_waveform_generator,
+)
 from matching import CLIPS, CLIPS_FOLDER
 
 pytestmark = pytest.mark.skipif(
@@ -247,3 +254,128 @@ def test_a_pitch_file_of_the_wrong_size_is_refused(
     wrong.write_bytes(content + b"\0\0" if change == "two bytes more" else content[:-2])
     with pytest.raises(ValueError, match="pitch_estimator.bin"):
         read_pitch_estimator(wrong)
+
+
+def export_waveform_generator(folder: Path) -> Export:
+    """Write waveform_generator.bin the way the trainer's export does."""
+    model = load_converter(PRETRAINED_FOLDER)
+    # The same steps as the trainer's export, near line 4,459 of its __main__.py.
+    model.merge_weights()
+    model.half()
+    return dump_and_record(model, folder / "waveform_generator.bin")
+
+
+@pytest.fixture(scope="module")
+def exported_waveform(tmp_path_factory: pytest.TempPathFactory) -> Export:
+    return export_waveform_generator(tmp_path_factory.mktemp("paraphernalia"))
+
+
+def test_waveform_generator_file_reads_back_exactly(exported_waveform: Export) -> None:
+    path, written, _ = exported_waveform
+    weights = read_waveform_generator(path)
+
+    assert len(written) > 50  # The recorder saw the whole model.
+    assert [w.shape for w in weights.values()] == [a.shape for a in written]
+    for (name, ours), theirs in zip(weights.items(), written, strict=True):
+        assert ours.dtype == theirs.dtype == np.float16, name
+        assert same_bits(ours, theirs), name
+    assert sum(w.nbytes for w in weights.values()) == path.stat().st_size
+
+
+def test_every_waveform_array_has_its_trainer_name(exported_waveform: Export) -> None:
+    weights = read_waveform_generator(exported_waveform.path)
+    state = exported_waveform.model.state_dict()
+    # The trainer scales the cross-attention query before it writes it, so its bits
+    # differ. Its place in the file is checked by the test above.
+    scaled = {name for name in weights if ".mha.q_projection." in name}
+    assert len(scaled) == 2 * 4
+    for name, ours in weights.items():
+        if name not in scaled:
+            assert same_bits(ours, state[name].numpy()), name
+
+
+SPEAKER_PARTS = ("vq.", "embed_speaker.", "embed_formant_shift.", "key_value_speaker")
+
+
+def speaker_parts(converter: Any) -> dict[str, torch.Tensor]:
+    """The weights that live in the speaker files, not in waveform_generator.bin."""
+    return {
+        name: value
+        for name, value in converter.state_dict().items()
+        if name.startswith(SPEAKER_PARTS) or ".mha.kv_projection." in name
+    }
+
+
+def trainer_rounded_query(mha: Any) -> tuple[torch.Tensor, torch.Tensor]:
+    """Return the cross-attention query weight and bias as the trainer's dump rounds
+    them: scaled, then rounded to float16 again, by its own `CrossAttention.dump`.
+    """
+    trainer: Any = load_trainer()
+    written: list[torch.Tensor] = []
+
+    def record(params: torch.Tensor | None, f: Any) -> None:
+        if params is not None:
+            written.append(params)
+
+    with mock.patch.object(trainer, "dump_params", record):
+        mha.dump(io.BytesIO())
+    weight, bias = written[0], written[1]
+    assert weight.shape == mha.q_projection.weight.shape
+    assert bias.shape == mha.q_projection.bias.shape
+    return weight, bias
+
+
+def golden_converter() -> Any:
+    """The trainer's converter, exactly as its export rounds it (D59).
+
+    Merged and rounded to float16, with the cross-attention query rounded a second
+    time by the trainer's dump. Built from the trainer's model, never from the file.
+    It runs in float32. Weight-standardized layers run their merged weights as they
+    are (D67): standardizing them again would undo the folded scales.
+    """
+    trainer: Any = load_trainer()
+    model = load_converter(PRETRAINED_FOLDER)
+    model.merge_weights()
+    model.half()
+    prenet = model.vocoder.prenet.convnext
+    rounded = [trainer_rounded_query(block.mha) for block in prenet]
+    model.float()
+    for block, (weight, bias) in zip(prenet, rounded, strict=True):
+        # Scaled dot-product attention scales by 1 / sqrt(head_channels) itself, so
+        # the trainer's scale is taken back out.
+        root = math.sqrt(math.sqrt(block.mha.head_qk_channels))
+        block.mha.q_projection.weight.data = weight.float() * root
+        block.mha.q_projection.bias.data = bias.float() * root
+    for module in model.modules():
+        if isinstance(module, (trainer.WSConv1d, trainer.WSLinear)):
+            module.standardized_weight = lambda module=module: module.weight
+    return model
+
+
+@pytest.mark.slow  # About 20 seconds: it converts all five clips twice.
+def test_loaded_waveform_generator_gives_the_trainers_output_exactly(
+    exported_waveform: Export,
+) -> None:
+    # Only this file's parts differ between the two sides. Both get the same phones
+    # and pitch from the trainer's own models, the same noise, and the golden's
+    # speaker parts. Step 4 loads those from our speaker files.
+    golden = golden_converter()
+    ours = load_converter(PRETRAINED_FOLDER)
+    load_waveform_generator(ours, read_waveform_generator(exported_waveform.path))
+    ours.load_state_dict(speaker_parts(golden), strict=False)
+    for clip in CLIPS:
+        audio = read_clip(CLIPS_FOLDER / f"{clip}.wav")
+        expected = convert(golden, audio, seed=0)
+        assert np.abs(expected).max() > 0, "comparing silence proves nothing"
+        assert np.array_equal(convert(ours, audio, seed=0), expected), clip
+
+
+@pytest.mark.parametrize("change", ["two bytes more", "two bytes fewer"])
+def test_a_waveform_file_of_the_wrong_size_is_refused(
+    exported_waveform: Export, tmp_path: Path, change: str
+) -> None:
+    content = exported_waveform.path.read_bytes()
+    wrong = tmp_path / "waveform_generator.bin"
+    wrong.write_bytes(content + b"\0\0" if change == "two bytes more" else content[:-2])
+    with pytest.raises(ValueError, match="waveform_generator.bin"):
+        read_waveform_generator(wrong)
